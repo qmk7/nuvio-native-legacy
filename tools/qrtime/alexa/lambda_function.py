@@ -48,7 +48,7 @@ def _ha(payload):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST",
                                  headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=6) as r:
+        with urllib.request.urlopen(req, timeout=max(1.5, min(4.0, _resta() - 0.3))) as r:
             return 200 <= r.status < 300
     except Exception as e:  # network or HA down: Alexa says the device is not responding
         print("home assistant: %s" % type(e).__name__)
@@ -112,6 +112,15 @@ def _juntar_casa(resp, event):
         novos += 1
     print("discovery: %d from Home Assistant" % novos)
     return resp
+
+
+# Alexa gives up after 8 s, so one budget covers Claude and Home Assistant:
+# each call gets what is left, and Claude is skipped when too little is left.
+_T0 = [time.monotonic()]
+
+
+def _resta():
+    return 7.2 - (time.monotonic() - _T0[0])
 
 
 def _hdr(namespace, name, correlation=None):
@@ -307,8 +316,10 @@ def _entender(frase, onde_padrao):
     except ImportError:
         print("claude: anthropic package not in the zip")
         return None
+    if _resta() < 4.0:
+        return None
     try:
-        cli = anthropic.Anthropic(timeout=5.0, max_retries=0)  # Alexa waits 8 s for the whole answer
+        cli = anthropic.Anthropic(timeout=min(3.5, _resta() - 2.5), max_retries=0)  # Alexa waits 8 s for the whole answer
         pedido = dict(
             model=MODELO,
             max_tokens=1000,
@@ -362,7 +373,9 @@ def _titulo_ia(frase):
     except ImportError:
         return None
     try:
-        cli = anthropic.Anthropic(timeout=4.0, max_retries=0)
+        if _resta() < 4.0:
+            return None
+        cli = anthropic.Anthropic(timeout=min(3.0, _resta() - 2.5), max_retries=0)
         r = cli.messages.create(
             model=MODELO, max_tokens=500,
             output_config={"effort": "low", "format": {"type": "json_schema", "schema": TITULO_ESQUEMA}},
@@ -404,7 +417,7 @@ def _estados_casa():
     req = urllib.request.Request(url.replace("/api/alexa/smart_home", "/api/states"),
                                  headers={"Authorization": "Bearer " + tok})
     try:
-        with urllib.request.urlopen(req, timeout=4) as r:
+        with urllib.request.urlopen(req, timeout=max(1.5, min(3.0, _resta() - 3.0))) as r:
             estados = json.loads(r.read().decode())
     except Exception as e:
         print("home assistant states: %s" % type(e).__name__)
@@ -427,7 +440,9 @@ def _pergunta(prefixo, q, ar):
         return None
     try:
         import anthropic
-        cli = anthropic.Anthropic(timeout=5.0, max_retries=0)
+        if _resta() < 2.0:
+            return None
+        cli = anthropic.Anthropic(timeout=_resta() - 0.5, max_retries=0)
         r = cli.messages.create(
             model=MODELO, max_tokens=300, output_config={"effort": "low"},
             system="You answer a spoken question about a home from its Home Assistant states. Answer in one or two short "
@@ -490,8 +505,10 @@ def _tv(q):
     return q[:m.start()].strip() if m else ""
 
 
-def _tocar_tv(q):
+def _tocar_tv(q, ja_entendido=False):
     msg = {"acao": "tocar", "q": q, "tipo": ""}
+    if ja_entendido:
+        return msg
     ia = _titulo_ia(q)
     if ia and ia.get("titulo"):
         msg["q"], msg["q2"] = ia["titulo"], ia.get("arabe") or (q if ia["titulo"].lower() != q.lower() else "")
@@ -530,7 +547,7 @@ def _skill(event):
         d = _entender(q, onde)
         lugar = ((d or {}).get("onde") or "").strip().lower()
         if d and d.get("midia") == "video" and lugar in ("", "tv", "television", "qr time"):
-            msg = _tocar_tv((d.get("busca") or q).strip())
+            msg = _tocar_tv((d.get("busca") or q).strip(), ja_entendido=True)
             if not _ha(msg):
                 return _fala(t("sem_ha"))
             return _fala(t("tocando") % msg["q"])
@@ -563,6 +580,7 @@ def _skill(event):
 
 
 def lambda_handler(event, context):
+    _T0[0] = time.monotonic()
     if "request" in event and "directive" not in event:
         return _skill(event)
     d = event.get("directive", {})
