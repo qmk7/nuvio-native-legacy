@@ -307,7 +307,7 @@ SISTEMA = (
     "midia: 'video' when the words name a film or a TV series/show to watch (MobLand, Friends, Inception, "
     "Bab Al-Hara) and no speaker or room was said, or when the TV was named; then busca is just the title. "
     "Songs, artists, albums, moods and anything that could be either (Titanic) are 'music'. "
-    "radio is true unless one exact song was asked for. volume: 'quiet/low' about 20, 'loud' about 70, else -1."
+    "radio is true only when a radio, a mix or 'similar music' / 'more like it' was asked for (it makes the start slow). volume: 'quiet/low' about 20, 'loud' about 70, else -1."
 )
 
 
@@ -555,7 +555,7 @@ def _skill(event):
     return _fala(t("nao"))
 
 
-VERSAO = "2026-11-29d"
+VERSAO = "2026-11-29e"
 
 
 def _passo(t):

@@ -63,7 +63,7 @@ sequence:
                   media_id: "{{ q }}"
                   media_type: "{{ tipo }}"
                   enqueue: replace
-                  radio_mode: "{{ radio | default(true) | bool }}"
+                  radio_mode: "{{ radio | default(false) | bool }}"
             else:
               - action: music_assistant.play_media
                 target:
@@ -71,7 +71,7 @@ sequence:
                 data:
                   media_id: "{{ q }}"
                   enqueue: replace
-                  radio_mode: "{{ radio | default(true) | bool }}"
+                  radio_mode: "{{ radio | default(false) | bool }}"
       - conditions: "{{ acao == 'musica_volume' }}"
         sequence:
           - repeat:
