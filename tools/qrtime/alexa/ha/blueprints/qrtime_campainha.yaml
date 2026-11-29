@@ -1,0 +1,62 @@
+blueprint:
+  name: "QR TIME: doorbell on the TV"
+  description: >-
+    When the doorbell rings, the film pauses, the door picture shows on the TV
+    (QR TIME) and the Echos announce it. Needs the script qrtime_aviso.
+  domain: automation
+  input:
+    gatilho:
+      name: Doorbell signal
+      description: "What changes when it rings (EZVIZ: the 'Last motion image' image or the 'Last alarm' sensor)"
+      selector: {entity: {}}
+    texto_toque:
+      name: Words that mean a ring (optional)
+      description: "Only when this entity's state contains these words, e.g. ring. Empty = any change."
+      default: ""
+      selector: {text: {}}
+    sensor_texto:
+      name: Sensor holding those words (optional)
+      default: ""
+      selector: {entity: {}}
+    imagem:
+      name: Door picture (camera or image)
+      default: ""
+      selector: {entity: {filter: [{domain: [camera, image]}]}}
+    ecos:
+      name: Echos that announce it (optional, Alexa Devices notify entities)
+      default: []
+      selector: {entity: {multiple: true, filter: [{domain: notify}]}}
+    anuncio:
+      name: What the Echos say
+      default: "Someone is at the door"
+      selector: {text: {}}
+mode: single
+max_exceeded: silent
+triggers:
+  - trigger: state
+    entity_id: !input gatilho
+variables:
+  texto_toque: !input texto_toque
+  sensor_texto: !input sensor_texto
+  imagem: !input imagem
+  ecos: !input ecos
+  anuncio: !input anuncio
+conditions:
+  - condition: template
+    value_template: >-
+      {{ texto_toque == '' or (texto_toque | lower) in (states(sensor_texto or trigger.entity_id) | lower) }}
+actions:
+  - action: script.qrtime_aviso
+    continue_on_error: true
+    data:
+      titulo: "{{ anuncio }}"
+      imagem: "{{ imagem }}"
+      pausar: true
+      tipo: porta
+  - if: "{{ ecos | length > 0 }}"
+    then:
+      - action: notify.send_message
+        continue_on_error: true
+        target: {entity_id: "{{ ecos }}"}
+        data: {message: "{{ anuncio }}"}
+  - delay: "00:00:30"

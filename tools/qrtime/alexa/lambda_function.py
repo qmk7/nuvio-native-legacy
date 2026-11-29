@@ -386,6 +386,7 @@ def _titulo_ia(frase):
 # state, so the custom skill answers any question with Home Assistant's live
 # states (GET /api/states, HA_TOKEN) read by Claude. Only names, states and a
 # few attributes leave Home Assistant; no tokens, no camera pictures.
+MODO_POR_INTENT = {"ListaIntent": "lista", "UltimoIntent": "ultimo", "AleatorioIntent": "aleatorio"}
 PERGUNTA_POR_INTENT = {
     "PerguntaQuantoIntent": "how much / how long / how many",
     "PerguntaEstadoIntent": "is / are",
@@ -447,6 +448,7 @@ FALAS = {
     "ok": ("OK.", "تمام."),
     "sono": ("The TV will sleep in %d minutes.", "التلفزيون بينام بعد %d دقيقة."),
     "sono_off": ("Sleep timer off.", "طفيت مؤقت النوم."),
+    "na_lista": ("Added %s to your list.", "أضفت %s لقائمتك."),
     "boa_noite": ("Good night.", "تصبح على خير."),
     "casa_nao": ("I couldn't read the house right now.", "ما قدرت أقرا حالة البيت الحين."),
     "tocando": ("Playing %s.", "أشغّل %s."),
@@ -545,6 +547,18 @@ def _skill(event):
         if not _ha(msg):
             return _fala(t("sem_ha"))
         return _fala(fala)
+    # A title with a twist: to my Trakt list, its latest or a random episode.
+    if nome in MODO_POR_INTENT:
+        q = ((intent.get("slots") or {}).get("q") or {}).get("value") or ""
+        if not q:
+            return _fala(t("o_que"), fim=False)
+        msg = _tocar_tv(q)
+        msg["modo"] = MODO_POR_INTENT[nome]
+        if nome != "ListaIntent":
+            msg["tipo"] = "serie"
+        if not _ha(msg):
+            return _fala(t("sem_ha"))
+        return _fala(t("na_lista") % msg["q"] if nome == "ListaIntent" else t("tocando") % msg["q"])
     # Phase 1 voice commands for QR TIME (fixed phrases; a routine can drop "ask QR").
     if nome == "IntroIntent":
         return _fala(t("ok") if _ha({"acao": "tecla", "k": "in"}) else t("sem_ha"))
@@ -576,7 +590,7 @@ def _skill(event):
     return _fala(t("nao"))
 
 
-VERSAO = "2026-11-29f"
+VERSAO = "2026-11-29g"
 
 
 def _passo(t):

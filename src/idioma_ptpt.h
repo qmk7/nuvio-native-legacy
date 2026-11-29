@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s em %s · %s"),
   T("%s estreia hoje", "%s estreia hoje"),
   T("%s está na sua frente", "%s está à tua frente"),
+  T("%s está na sua lista.", "%s está na sua lista."),
   T("%s está vendo %s", "%s está a ver %s"),
   T("%s está vendo agora", "%s está a ver agora"),
   T("%s gostou", "%s gostou"),

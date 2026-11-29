@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s, %s · %s"),
   T("%s estreia hoje", "%s premjera šiandien"),
   T("%s está na sua frente", "%s lenkia tave"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s žiūri %s"),
   T("%s está vendo agora", "%s dabar žiūri"),
   T("%s gostou", "%s patiko"),

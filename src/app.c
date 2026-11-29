@@ -209,6 +209,7 @@ void video_tpk_cdn_arquivo(const char *url, int usenet, int item, int file);
 // teclas; aqui e uma linha.
 static char abrirTeste[64];
 static char haTocar[64];      // Home Assistant: play this title when its page is open
+static char haModo[16];       // "", ultimo (newest aired episode), aleatorio (a random one)
 static Uint32 haDesde;
 // HOME ASSISTANT / ALEXA, THE ACCOUNT FIRST (casaha.c asks here before
 // Cinemeta): "continue watching" / "resume" plays the newest unfinished title;
@@ -267,6 +268,24 @@ static int haDaConta(const char *q, const char *tipo, char *id, size_t n) {
     if (cat_percorrer(haNoCatalogo, &b) && b.id[0]) { snprintf(id, n, "%s", b.id); achou = 1; }
   }
   return achou;
+}
+// "The latest episode" (newest one already aired) or "a random episode"
+// (any aired one) of the series at catalogue index k. 0 = none.
+static int haEpisodioEscolhido(int k, const char *modo, int *t, int *e) {
+  char hoje[16];
+  int n = cat_n_episodios(k), vistos = 0;
+  time_t agora = time(NULL);
+  strftime(hoje, sizeof hoje, "%Y-%m-%d", gmtime(&agora));
+  *t = *e = 0;
+  for (int i = 0; i < n; i++) {
+    const CatEp *ep = cat_episodio(k, i);
+    if (!ep || ep->temporada <= 0 || ep->episodio <= 0) continue;
+    if (ep->dataIso[0] && strncmp(ep->dataIso, hoje, 10) > 0) continue;   // not aired yet
+    vistos++;
+    if (!strcmp(modo, "aleatorio")) { if (rand() % vistos == 0) { *t = ep->temporada; *e = ep->episodio; } }
+    else if (ep->temporada > *t || (ep->temporada == *t && ep->episodio > *e)) { *t = ep->temporada; *e = ep->episodio; }
+  }
+  return *e > 0;
 }
 // Where the active profile stopped in this series (newest episode watched):
 // a copy of `ci` with that season / episode and its percent. 0 = never watched.
@@ -5703,12 +5722,22 @@ void app_atualizar(float dt, Uint32 agora) {
   // title page gives way; the new page opens below like any other and plays
   // once it is this title's page. A playing video is not interrupted: the
   // request waits until it is closed.
-  if (!player_aberto()) {
-    char ha[64];
-    if (casaha_pegar(ha, sizeof ha)) {
-      snprintf(haTocar, sizeof haTocar, "%s", ha); haDesde = SDL_GetTicks();
-      if (detail_aberto()) detail_fechar_seco();
-      app_abrir_titulo(ha);
+  { char ha[64], modo[16];
+    // "Add X to my list": straight to the Trakt watchlist, nothing opens.
+    if (casaha_pegar_modo(ha, sizeof ha, modo, sizeof modo)) {
+      if (!strcmp(modo, "lista")) {
+        char t[160];
+        trakt_watchlist(ha, 1);
+        { CatItem *ci = malloc(sizeof *ci);
+          snprintf(t, sizeof t, i18n("%s está na sua lista."), ci && cat_copiar_por_id(ha, "", ci) && ci->titulo[0] ? ci->titulo : ha);
+          free(ci); }
+        ilha_avisar("casa_lista", ILHA_INFO, "aj_bookmark", t, 3500u, 0);
+        printf("[casa] lista: %s\n", ha); fflush(stdout);
+      } else if (!player_aberto()) {
+        snprintf(haTocar, sizeof haTocar, "%s", ha); snprintf(haModo, sizeof haModo, "%s", modo); haDesde = SDL_GetTicks();
+        if (detail_aberto()) detail_fechar_seco();
+        app_abrir_titulo(ha);
+      }
     }
   }
   if (!detail_aberto() && !player_aberto()) {
@@ -5755,7 +5784,15 @@ void app_atualizar(float dt, Uint32 agora) {
       // A series picks up where this profile stopped, like the Continue
       // watching card: the same episode when unfinished, the next one when it
       // was finished (the wait below runs once the episode list is in).
-      if (!strcmp(ci->tipo, "series") && haOndeParou(ci, &cwEsperaItem)) {
+      int k = detail_indice();
+      if (!strcmp(ci->tipo, "series") && haModo[0]) {
+        // "the latest episode" / "a random episode": once the list is in.
+        int t = 0, e = 0;
+        if (!cat_episodios_finais(k, ci->imdb)) goto haEsperaLista;
+        if (haEpisodioEscolhido(k, haModo, &t, &e)) { cwTocarT = t; cwTocarE = e; }
+        printf("[casa] serie (%s): T%dE%d\n", haModo, t, e);
+        detail_pedir_reproduzir();
+      } else if (!strcmp(ci->tipo, "series") && haOndeParou(ci, &cwEsperaItem)) {
         cwEspera = cwEsperaItem.progresso >= ajustes_cw_concluido() ? 1 : 2;
         cwEsperaDesde = SDL_GetTicks();
         printf("[casa] serie: retomando de T%dE%d (%d%%)\n", cwEsperaItem.temporada, cwEsperaItem.episodio, cwEsperaItem.progresso);
@@ -5764,8 +5801,9 @@ void app_atualizar(float dt, Uint32 agora) {
         printf("[casa] titulo aberto, reproduzindo\n");
       }
       fflush(stdout);
-      haTocar[0] = 0;
-    } else if (SDL_GetTicks() - haDesde > 30000u) haTocar[0] = 0;   // never found: give up quietly
+      haTocar[0] = 0; haModo[0] = 0;
+    } else if (SDL_GetTicks() - haDesde > 30000u) { haTocar[0] = 0; haModo[0] = 0; }   // never found: give up quietly
+    haEsperaLista:;
   }
 
   // O PERFIL DO AMIGO (amigoperfil.c): OK num rosto da fileira de amigos ou

@@ -16,6 +16,9 @@
 #include "dados.h"
 #include "idioma.h"
 #include "lanweb.h"
+#include "ilha.h"
+#include "player.h"
+#include "rede.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -116,15 +119,47 @@ static char *pagina(void) {
     return h;
   }
 }
+static void avisoDaCasa(const LwPedido *p) {
+  char tit[120], msg[240], img[512], pausa[4], tipo[16];
+  IlhaModal m;
+  IlhaAvisoEx av;
+  if (!lanweb_campo(p->corpo, "t", tit, sizeof tit)) tit[0] = 0;
+  if (!lanweb_campo(p->corpo, "m", msg, sizeof msg)) msg[0] = 0;
+  if (!lanweb_campo(p->corpo, "img", img, sizeof img)) img[0] = 0;
+  if (!lanweb_campo(p->corpo, "pausa", pausa, sizeof pausa)) pausa[0] = 0;
+  if (!lanweb_campo(p->corpo, "tipo", tipo, sizeof tipo)) tipo[0] = 0;
+  if (!tit[0] && !msg[0]) return;
+  if (img[0] && strncmp(img, "https://", 8) && !(!strncmp(img, "http://", 7) && rede_host_privado(img))) img[0] = 0;
+  memset(&m, 0, sizeof m); memset(&av, 0, sizeof av);
+  snprintf(m.kicker, sizeof m.kicker, "%s", "Home Assistant");
+  snprintf(m.titulo, sizeof m.titulo, "%s", tit[0] ? tit : msg);
+  if (tit[0]) snprintf(m.linha, sizeof m.linha, "%s", msg);
+  if (img[0]) snprintf(m.arte, sizeof m.arte, "%s", img);
+  else snprintf(m.icone, sizeof m.icone, "%s", !strcmp(tipo, "porta") ? "aj_door-open" : "aj_house");
+  m.nBotoes = 1;
+  snprintf(m.botao[0], sizeof m.botao[0], "%s", i18n("Fechar"));
+  av.chave = "casa"; av.tipo = !strcmp(tipo, "porta") ? ILHA_ERRO : ILHA_INFO;
+  av.icone = !strcmp(tipo, "porta") ? "aj_bell-ring" : "aj_house";
+  av.texto = tit[0] ? tit : msg; av.ms = !strcmp(tipo, "porta") ? 20000u : 8000u; av.modal = &m;
+  av.abrir = img[0] || !strcmp(tipo, "porta"); av.prior = !strcmp(tipo, "porta") ? ILHA_P1 : 0;
+  if (pausa[0] == '1' && player_aberto()) player_sono_pausar();
+  ilha_avisar_ex(&av);
+  printf("[casa] aviso (%s%s)\n", tipo[0] ? tipo : "info", img[0] ? ", com imagem" : "");
+  fflush(stdout);
+}
 static void pedido(const LwPedido *p) {
-  char o[16], d[8], q[200], q2[200], t[16];
+  char o[16], d[8], q[200], q2[200], t[16], modo[16];
   // Home Assistant / Alexa: play a title by name (or tt id), or press a key.
   if (!strcmp(p->rota, "tocar")) {
     lanweb_campo(p->corpo, "tipo", t, sizeof t);
     if (!lanweb_campo(p->corpo, "q2", q2, sizeof q2)) q2[0] = 0;
-    if (lanweb_campo(p->corpo, "q", q, sizeof q) && q[0]) casaha_tocar_alt(t, q, q2);
+    if (!lanweb_campo(p->corpo, "modo", modo, sizeof modo)) modo[0] = 0;
+    if (lanweb_campo(p->corpo, "q", q, sizeof q) && q[0]) casaha_tocar_modo(t, q, q2, modo);
     return;
   }
+  // Home Assistant: a notice on the TV (doorbell, washer done...), with an
+  // optional picture (https, or http on the home network) and a pause.
+  if (!strcmp(p->rota, "aviso")) { avisoDaCasa(p); return; }
   if (!strcmp(p->rota, "tecla")) {
     if (lanweb_campo(p->corpo, "k", t, sizeof t)) celapps_injetar_tecla(t);
     return;

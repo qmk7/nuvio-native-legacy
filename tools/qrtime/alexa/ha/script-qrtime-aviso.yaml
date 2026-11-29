@@ -1,0 +1,39 @@
+# Settings > Automations & scenes > Scripts > + Create script > ⋮ > Edit in YAML.
+# Shows a notice on the TV through QR TIME (only when the TV is on), with an
+# optional picture from a camera / image entity and an optional pause of the
+# film. The blueprints in blueprints/ call it. Replace <TV_IP>, <TV_LINK_CODE>.
+alias: qrtime_aviso
+mode: queued
+fields:
+  titulo: {description: "Title shown on the TV", example: "Someone is at the door"}
+  mensagem: {description: "Second line (optional)"}
+  imagem: {description: "A camera or image entity whose picture is shown (optional)"}
+  pausar: {description: "Pause the film (true/false)"}
+  tipo: {description: "porta (doorbell look) or info"}
+sequence:
+  - variables:
+      tv: media_player.living_room_qr_tv
+      ip: "<TV_IP>"
+      codigo: "<TV_LINK_CODE>"
+      ha: "http://192.168.100.104:8123"
+      foto: >-
+        {% set p = state_attr(imagem, 'entity_picture') if imagem else none %}
+        {{ (ha ~ p) if p else '' }}
+      corpo: >-
+        t={{ titulo | default('') | urlencode }}&m={{ mensagem | default('') | urlencode }}&img={{ foto | urlencode }}&pausa={{ '1' if (pausar | default(false) | bool) else '0' }}&tipo={{ tipo | default('info') }}
+  - condition: template
+    value_template: "{{ states(tv) not in ['off', 'unavailable', 'unknown'] }}"
+  - repeat:
+      for_each: [8098, 18098, 28098, 38098]
+      sequence:
+        - action: rest_command.qrtime
+          continue_on_error: true
+          response_variable: r
+          data:
+            url: "http://{{ ip }}:{{ repeat.item }}/{{ codigo }}/aviso"
+            payload: "{{ corpo }}"
+        - if:
+            - condition: template
+              value_template: "{{ r is defined and r.status == 200 }}"
+          then:
+            - stop: "sent"

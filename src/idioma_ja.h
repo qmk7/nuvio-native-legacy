@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s・%s 形式 · %s"),
   T("%s estreia hoje", "%sが今日公開"),
   T("%s está na sua frente", "%sさんがあなたより先に進んでいます"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%sが%sを視聴中"),
   T("%s está vendo agora", "%sが今見ている"),
   T("%s gostou", "%sが気に入った"),

@@ -213,6 +213,7 @@
   { "%s em %s · %s", "%s in %s · %s" },
   { "%s estreia hoje", "%s premieres today" },
   { "%s está na sua frente", "%s is ahead of you" },
+  { "%s está na sua lista.", "%s is on your list." },
   { "%s está vendo %s", "%s is watching %s" },
   { "%s está vendo agora", "%s is watching now" },
   { "%s gostou", "%s liked it" },

@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s qua %s · %s"),
   T("%s estreia hoje", "%s ra mắt hôm nay"),
   T("%s está na sua frente", "%s đang đi trước bạn"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s đang xem %s"),
   T("%s está vendo agora", "%s đang xem"),
   T("%s gostou", "%s đã thích"),

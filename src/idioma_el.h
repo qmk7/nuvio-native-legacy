@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s σε %s · %s"),
   T("%s estreia hoje", "Το %s κάνει πρεμιέρα σήμερα"),
   T("%s está na sua frente", "%s είναι μπροστά σου"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "Ο/Η %s βλέπει %s"),
   T("%s está vendo agora", "%s βλέπει τώρα"),
   T("%s gostou", "%s: άρεσε"),

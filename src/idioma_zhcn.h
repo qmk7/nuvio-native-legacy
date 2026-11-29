@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s · %s 格式 · %s"),
   T("%s estreia hoje", "%s今天首播"),
   T("%s está na sua frente", "%s 领先于你"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s正在看%s"),
   T("%s está vendo agora", "%s正在看"),
   T("%s gostou", "%s 喜欢"),

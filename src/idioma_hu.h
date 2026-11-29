@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s, %s · %s"),
   T("%s estreia hoje", "%s ma debütál"),
   T("%s está na sua frente", "%s előtted jár"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s most ezt nézi: %s"),
   T("%s está vendo agora", "%s most nézi"),
   T("%s gostou", "%s: tetszett"),

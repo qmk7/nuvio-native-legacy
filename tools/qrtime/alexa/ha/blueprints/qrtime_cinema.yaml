@@ -1,0 +1,63 @@
+blueprint:
+  name: "QR TIME: cinema lights"
+  description: >-
+    At night, when the TV turns on with QR TIME, the chosen lights dim; when the
+    TV turns off they come back as they were.
+  domain: automation
+  input:
+    tv:
+      name: TV (LG webOS)
+      selector: {entity: {filter: [{domain: media_player}]}}
+    luzes:
+      name: Lights
+      selector: {entity: {multiple: true, filter: [{domain: light}]}}
+    brilho:
+      name: Brightness during the film (%)
+      default: 10
+      selector: {number: {min: 0, max: 100, unit_of_measurement: "%"}}
+    so_noite:
+      name: Only after sunset
+      default: true
+      selector: {boolean: {}}
+mode: restart
+triggers:
+  - trigger: state
+    entity_id: !input tv
+    attribute: source
+    to: "QR TIME"
+    id: filme
+  - trigger: state
+    entity_id: !input tv
+    to: ["off", "unavailable"]
+    id: fim
+variables:
+  luzes: !input luzes
+  brilho: !input brilho
+  so_noite: !input so_noite
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: filme
+          - condition: template
+            value_template: "{{ not so_noite or is_state('sun.sun', 'below_horizon') }}"
+        sequence:
+          - action: scene.create
+            data: {scene_id: qrtime_antes_do_filme, snapshot_entities: "{{ luzes }}"}
+          - if: "{{ brilho | int == 0 }}"
+            then:
+              - action: light.turn_off
+                target: {entity_id: "{{ luzes }}"}
+            else:
+              - action: light.turn_on
+                target: {entity_id: "{{ luzes }}"}
+                data: {brightness_pct: "{{ brilho }}", transition: 3}
+      - conditions:
+          - condition: trigger
+            id: fim
+          - condition: template
+            value_template: "{{ states('scene.qrtime_antes_do_filme') != 'unknown' }}"
+        sequence:
+          - action: scene.turn_on
+            target: {entity_id: scene.qrtime_antes_do_filme}
+            data: {transition: 3}

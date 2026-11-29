@@ -1,0 +1,42 @@
+blueprint:
+  name: "QR TIME: appliance finished"
+  description: >-
+    When the washer, dryer, dishwasher or oven reaches a state (finished,
+    preheated...), a notice shows on the TV (QR TIME) and the Echos can say it.
+    Needs the script qrtime_aviso.
+  domain: automation
+  input:
+    aparelho:
+      name: Appliance state (sensor)
+      description: "e.g. the washer's run state or remaining time from LG ThinQ"
+      selector: {entity: {}}
+    estado:
+      name: State that means finished
+      description: "Exactly as Home Assistant shows it, e.g. end, finished, off, 0"
+      selector: {text: {}}
+    mensagem:
+      name: Message
+      default: "The washer is done"
+      selector: {text: {}}
+    ecos:
+      name: Echos that announce it (optional)
+      default: []
+      selector: {entity: {multiple: true, filter: [{domain: notify}]}}
+mode: single
+triggers:
+  - trigger: state
+    entity_id: !input aparelho
+    to: !input estado
+variables:
+  mensagem: !input mensagem
+  ecos: !input ecos
+actions:
+  - action: script.qrtime_aviso
+    continue_on_error: true
+    data: {titulo: "{{ mensagem }}", tipo: info}
+  - if: "{{ ecos | length > 0 }}"
+    then:
+      - action: notify.send_message
+        continue_on_error: true
+        target: {entity_id: "{{ ecos }}"}
+        data: {message: "{{ mensagem }}"}

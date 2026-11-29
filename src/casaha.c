@@ -3,6 +3,8 @@
 // (ajremoto.c) on the home network:
 //   POST http://<tv>:8098/<token>/tocar   q=<title or tt id>&tipo=filme|serie
 //   POST http://<tv>:8098/<token>/tecla   k=up|down|left|right|ok|back|play
+// tocar also takes modo=lista (add to the Trakt watchlist, nothing plays),
+// ultimo (the newest aired episode), aleatorio (a random aired episode).
 // A title is turned into its IMDb id by Cinemeta's search (the TITLE goes
 // out, nothing else); then the title page opens and plays with the automatic
 // source, the same path as "Watch" on a Continue watching card.
@@ -19,7 +21,7 @@
 #include <string.h>
 
 static pthread_mutex_t trava = PTHREAD_MUTEX_INITIALIZER;
-static char pronto[64];
+static char pronto[64], prontoModo[16], modoPedido[16];
 static int fioVivo;
 static char cineBase[160] = "https://v3-cinemeta.strem.io";
 void casaha_teste_base(const char *b) { snprintf(cineBase, sizeof cineBase, "%s", b ? b : ""); }
@@ -139,23 +141,28 @@ static void *fio(void *u) {
   printf("[casa] pedido de reproducao: %s\n", ok ? id : "titulo nao encontrado");
   fflush(stdout);
   pthread_mutex_lock(&trava);
-  if (ok) snprintf(pronto, sizeof pronto, "%s", id);
+  if (ok) { snprintf(pronto, sizeof pronto, "%s", id); snprintf(prontoModo, sizeof prontoModo, "%s", modoPedido); }
   fioVivo = 0;
   pthread_mutex_unlock(&trava);
   free(p);
   return NULL;
 }
 int casaha_tocar(const char *tipo, const char *q) { return casaha_tocar_alt(tipo, q, NULL); }
-int casaha_tocar_alt(const char *tipo, const char *q, const char *q2) {
+int casaha_tocar_alt(const char *tipo, const char *q, const char *q2) { return casaha_tocar_modo(tipo, q, q2, ""); }
+int casaha_tocar_modo(const char *tipo, const char *q, const char *q2, const char *modo) {
   Pedido *p;
   pthread_t t;
   if (!q || !q[0]) return 0;
+  pthread_mutex_lock(&trava);
+  if (!fioVivo) snprintf(modoPedido, sizeof modoPedido, "%s", modo ? modo : "");
+  pthread_mutex_unlock(&trava);
   // What the person has (Continue watching, what they watched, their home
   // rows) comes first: "play Friends" means THEIR Friends, at their episode.
   { char id[64];
     if (local && (local(q, tipo ? tipo : "", id, sizeof id) || (q2 && q2[0] && local(q2, tipo ? tipo : "", id, sizeof id)))) {
       pthread_mutex_lock(&trava);
       snprintf(pronto, sizeof pronto, "%s", id);
+      snprintf(prontoModo, sizeof prontoModo, "%s", modo ? modo : "");
       pthread_mutex_unlock(&trava);
       printf("[casa] pedido de reproducao: %s (da conta)\n", id); fflush(stdout);
       return 1;
@@ -179,10 +186,15 @@ int casaha_pendente(void) {
   pthread_mutex_unlock(&trava);
   return r;
 }
-int casaha_pegar(char *imdb, size_t n) {
+int casaha_pegar(char *imdb, size_t n) { return casaha_pegar_modo(imdb, n, NULL, 0); }
+int casaha_pegar_modo(char *imdb, size_t n, char *modo, size_t nm) {
   int r = 0;
   pthread_mutex_lock(&trava);
-  if (pronto[0]) { snprintf(imdb, n, "%s", pronto); pronto[0] = 0; r = 1; }
+  if (pronto[0]) {
+    snprintf(imdb, n, "%s", pronto);
+    if (modo && nm) snprintf(modo, nm, "%s", prontoModo);
+    pronto[0] = 0; prontoModo[0] = 0; r = 1;
+  }
   pthread_mutex_unlock(&trava);
   return r;
 }

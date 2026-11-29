@@ -205,6 +205,49 @@
             "we are going to sleep",
             "i am going to sleep"
           ]
+        },
+        {
+          "name": "ListaIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "add {q} to my list",
+            "add {q} to my watchlist",
+            "put {q} on my list",
+            "save {q} for later"
+          ]
+        },
+        {
+          "name": "UltimoIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "play the latest episode of {q}",
+            "play the newest episode of {q}",
+            "play the last episode of {q}"
+          ]
+        },
+        {
+          "name": "AleatorioIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "play a random episode of {q}",
+            "play any episode of {q}",
+            "shuffle {q}"
+          ]
         }
       ],
       "types": []

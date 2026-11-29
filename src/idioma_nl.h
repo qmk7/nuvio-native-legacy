@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s via %s · %s"),
   T("%s estreia hoje", "%s verschijnt vandaag"),
   T("%s está na sua frente", "%s is je voor"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s kijkt %s"),
   T("%s está vendo agora", "%s kijkt nu"),
   T("%s gostou", "%s vond het goed"),

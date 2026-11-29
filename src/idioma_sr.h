@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s u %s · %s"),
   T("%s estreia hoje", "%s ima premijeru danas"),
   T("%s está na sua frente", "%s je ispred tebe"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s gleda %s"),
   T("%s está vendo agora", "%s upravo gleda"),
   T("%s gostou", "%s: svidelo se"),

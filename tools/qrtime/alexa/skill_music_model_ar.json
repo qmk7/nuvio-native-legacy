@@ -173,6 +173,48 @@
             "رايح انام",
             "وقت النوم"
           ]
+        },
+        {
+          "name": "ListaIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "ضيف {q} لقائمتي",
+            "أضف {q} لقائمتي",
+            "حط {q} في قائمتي",
+            "احفظ {q} لبعدين"
+          ]
+        },
+        {
+          "name": "UltimoIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "شغل آخر حلقة من {q}",
+            "شغل اخر حلقة من {q}",
+            "شغل أحدث حلقة من {q}"
+          ]
+        },
+        {
+          "name": "AleatorioIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "شغل حلقة عشوائية من {q}",
+            "شغل أي حلقة من {q}"
+          ]
         }
       ],
       "types": []

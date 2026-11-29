@@ -213,6 +213,7 @@
   T("%s em %s · %s", "%s en %s · %s"),
   T("%s estreia hoje", "%s sort aujourd’hui"),
   T("%s está na sua frente", "%s est devant vous"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s regarde %s"),
   T("%s está vendo agora", "%s regarde en ce moment"),
   T("%s gostou", "%s a aimé"),

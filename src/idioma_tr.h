@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s, %s · %s"),
   T("%s estreia hoje", "%s bugün başlıyor"),
   T("%s está na sua frente", "%s senden önde"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s şu an %s izliyor"),
   T("%s está vendo agora", "%s şu an izliyor"),
   T("%s gostou", "%s beğendi"),

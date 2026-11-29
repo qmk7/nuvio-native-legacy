@@ -213,6 +213,7 @@
   T("%s em %s · %s", "%s у %s · %s"),
   T("%s estreia hoje", "Прем’єра %s сьогодні"),
   T("%s está na sua frente", "%s попереду вас"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s дивиться %s"),
   T("%s está vendo agora", "%s зараз дивиться"),
   T("%s gostou", "%s вподобав(-ла)"),

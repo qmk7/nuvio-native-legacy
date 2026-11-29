@@ -1,0 +1,47 @@
+blueprint:
+  name: "QR TIME: nobody home, ACs on"
+  description: >-
+    When nobody has been home for a while and an AC (or anything chosen) is
+    still on, your phone gets a notice; optionally they are turned off.
+    Needs the Home Assistant app on the phone (it tells HA who is home).
+  domain: automation
+  input:
+    aparelhos:
+      name: ACs and devices to watch
+      selector: {entity: {multiple: true, filter: [{domain: [climate, fan, switch, light]}]}}
+    minutos:
+      name: Minutes with nobody home
+      default: 60
+      selector: {number: {min: 5, max: 600, unit_of_measurement: min}}
+    aviso:
+      name: Phone notify action
+      description: "e.g. notify.mobile_app_your_phone (Developer tools > Actions shows yours)"
+      selector: {text: {}}
+    desligar:
+      name: Turn them off too
+      default: false
+      selector: {boolean: {}}
+mode: single
+triggers:
+  - trigger: numeric_state
+    entity_id: zone.home
+    below: 1
+    for: {minutes: !input minutos}
+variables:
+  aparelhos: !input aparelhos
+  aviso: !input aviso
+  desligar: !input desligar
+  ligados: "{{ aparelhos | reject('is_state', 'off') | reject('is_state', 'unavailable') | list }}"
+conditions:
+  - condition: template
+    value_template: "{{ ligados | length > 0 }}"
+actions:
+  - action: "{{ aviso }}"
+    data:
+      title: "Nobody home"
+      message: >-
+        {{ ligados | map('state_attr', 'friendly_name') | join(', ') }} still on{{ '. Turned off.' if desligar else '.' }}
+  - if: "{{ desligar }}"
+    then:
+      - action: homeassistant.turn_off
+        target: {entity_id: "{{ ligados }}"}

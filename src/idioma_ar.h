@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s في %s · %s"),
   T("%s estreia hoje", "يُعرض %s لأول مرة اليوم"),
   T("%s está na sua frente", "%s متقدم عليك"),
+  T("%s está na sua lista.", "%s في قائمتك الآن."),
   T("%s está vendo %s", "%s يشاهد %s"),
   T("%s está vendo agora", "%s يشاهد الآن"),
   T("%s gostou", "أعجب %s"),

@@ -213,6 +213,7 @@
   T("%s em %s · %s", "%s în %s · %s"),
   T("%s estreia hoje", "%s are premiera azi"),
   T("%s está na sua frente", "%s este înaintea ta"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s se uită la %s"),
   T("%s está vendo agora", "%s se uită acum"),
   T("%s gostou", "%s a apreciat"),

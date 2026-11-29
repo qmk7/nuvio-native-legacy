@@ -214,6 +214,7 @@
   T("%s em %s · %s", "%s dalam %s · %s"),
   T("%s estreia hoje", "%s tayang perdana hari ini"),
   T("%s está na sua frente", "%s di depanmu"),
+  T("%s está na sua lista.", "%s is on your list."),
   T("%s está vendo %s", "%s sedang menonton %s"),
   T("%s está vendo agora", "%s sedang menonton"),
   T("%s gostou", "%s menyukai"),
