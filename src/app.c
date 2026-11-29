@@ -268,6 +268,28 @@ static int haDaConta(const char *q, const char *tipo, char *id, size_t n) {
   }
   return achou;
 }
+// Where the active profile stopped in this series (newest episode watched):
+// a copy of `ci` with that season / episode and its percent. 0 = never watched.
+static int haOndeParou(const CatItem *ci, CatItem *saida) {
+  ProgRegistro *r = malloc(sizeof *r * PROG_MAX);
+  int k, melhor = -1, perfil = perfis_ativo();
+  size_t ni = strlen(ci->imdb);
+  if (!r) return 0;
+  k = prog_ler(r, PROG_MAX);
+  for (int i = 0; i < k; i++) {
+    if (r[i].perfil != perfil || strcmp(r[i].tipo, "series") || r[i].episodio <= 0) continue;
+    if (strncmp(r[i].contentId, ci->imdb, ni) || (r[i].contentId[ni] && r[i].contentId[ni] != ':')) continue;
+    if (melhor < 0 || r[i].lastWatchedMs > r[melhor].lastWatchedMs) melhor = i;
+  }
+  if (melhor >= 0) {
+    *saida = *ci;
+    saida->temporada = r[melhor].temporada;
+    saida->episodio = r[melhor].episodio;
+    saida->progresso = r[melhor].durSeg > 1.0 ? (int)(100.0 * r[melhor].posSeg / r[melhor].durSeg) : 0;
+  }
+  free(r);
+  return melhor >= 0;
+}
 void app_abrir_titulo(const char *imdb) {
   snprintf(abrirTeste, sizeof abrirTeste, "%s", imdb ? imdb : "");
 }
@@ -5730,8 +5752,18 @@ void app_atualizar(float dt, Uint32 agora) {
     const CatItem *ci = detail_aberto() ? cat_item(detail_indice()) : NULL;
     size_t nh = strlen(haTocar);
     if (ci && !strncmp(ci->imdb, haTocar, nh) && (!ci->imdb[nh] || ci->imdb[nh] == ':')) {
-      detail_pedir_reproduzir();
-      printf("[casa] titulo aberto, reproduzindo\n"); fflush(stdout);
+      // A series picks up where this profile stopped, like the Continue
+      // watching card: the same episode when unfinished, the next one when it
+      // was finished (the wait below runs once the episode list is in).
+      if (!strcmp(ci->tipo, "series") && haOndeParou(ci, &cwEsperaItem)) {
+        cwEspera = cwEsperaItem.progresso >= ajustes_cw_concluido() ? 1 : 2;
+        cwEsperaDesde = SDL_GetTicks();
+        printf("[casa] serie: retomando de T%dE%d (%d%%)\n", cwEsperaItem.temporada, cwEsperaItem.episodio, cwEsperaItem.progresso);
+      } else {
+        detail_pedir_reproduzir();
+        printf("[casa] titulo aberto, reproduzindo\n");
+      }
+      fflush(stdout);
       haTocar[0] = 0;
     } else if (SDL_GetTicks() - haDesde > 30000u) haTocar[0] = 0;   // never found: give up quietly
   }
