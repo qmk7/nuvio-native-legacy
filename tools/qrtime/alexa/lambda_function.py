@@ -31,6 +31,7 @@ Account linking uses Login with Amazon (see README.md): the token Alexa
 sends is not used here; the webhook id is the shared secret.
 """
 import json
+import threading
 import re
 import os
 import time
@@ -41,6 +42,7 @@ ENDPOINT_ID = "qrtime-tv"
 
 
 def _ha(payload):
+    _passo("home assistant: send")
     url = os.environ.get("HA_WEBHOOK_URL", "")
     if not url.startswith("https://"):
         print("HA_WEBHOOK_URL missing or not https")
@@ -49,6 +51,7 @@ def _ha(payload):
                                  headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=max(1.5, min(4.0, _resta() - 0.3))) as r:
+            _passo("home assistant: %d" % r.status)
             return 200 <= r.status < 300
     except Exception as e:  # network or HA down: Alexa says the device is not responding
         print("home assistant: %s" % type(e).__name__)
@@ -311,6 +314,7 @@ def _entender(frase, onde_padrao):
     """Claude's reading of `frase`, or None (no key, no package, slow, refused)."""
     if not os.environ.get("ANTHROPIC_API_KEY"):
         return None
+    _passo("claude: import")
     try:
         import anthropic
     except ImportError:
@@ -318,6 +322,7 @@ def _entender(frase, onde_padrao):
         return None
     if _resta() < 4.0:
         return None
+    _passo("claude: music")
     try:
         cli = anthropic.Anthropic(timeout=min(3.5, _resta() - 2.5), max_retries=0)  # Alexa waits 8 s for the whole answer
         pedido = dict(
@@ -331,6 +336,7 @@ def _entender(frase, onde_padrao):
             r = cli.messages.create(**pedido)
         else:
             r = cli.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **pedido)
+        _passo("claude: answered")
         if r.stop_reason == "refusal":
             print("claude: refusal")
             return None
@@ -368,6 +374,7 @@ def _titulo_ia(frase):
     """The film / series Alexa heard, as IMDb lists it (Arabic names spelled any way in English). None without Claude."""
     if not os.environ.get("ANTHROPIC_API_KEY"):
         return None
+    _passo("claude: import")
     try:
         import anthropic
     except ImportError:
@@ -375,6 +382,7 @@ def _titulo_ia(frase):
     try:
         if _resta() < 4.0:
             return None
+        _passo("claude: title")
         cli = anthropic.Anthropic(timeout=min(3.0, _resta() - 2.5), max_retries=0)
         r = cli.messages.create(
             model=MODELO, max_tokens=500,
@@ -384,6 +392,7 @@ def _titulo_ia(frase):
                    "(empty when unsure). If you do not recognise it, return the words as they are.",
             messages=[{"role": "user", "content": frase}],
         )
+        _passo("claude: answered")
         if r.stop_reason == "refusal":
             return None
         return json.loads(next((b.text for b in r.content if b.type == "text"), "") or "null")
@@ -438,6 +447,7 @@ def _pergunta(prefixo, q, ar):
     casa = _estados_casa()
     if not casa or not os.environ.get("ANTHROPIC_API_KEY"):
         return None
+    _passo("claude: import")
     try:
         import anthropic
         if _resta() < 2.0:
@@ -452,6 +462,7 @@ def _pergunta(prefixo, q, ar):
             messages=[{"role": "user", "content": "Home states:\n" + casa + "\n\nQuestion (speech recognition; it began with '"
                        + prefixo + "'): " + q}],
         )
+        _passo("claude: answered")
         if r.stop_reason == "refusal":
             return None
         return next((b.text for b in r.content if b.type == "text"), "").strip() or None
@@ -579,8 +590,35 @@ def _skill(event):
     return _fala(t("nao"))
 
 
+VERSAO = "2026-11-29c"
+
+
+def _passo(t):
+    """One timed log line per step (never a payload): shows where the time goes."""
+    print("[%.2fs] %s" % (time.monotonic() - _T0[0], t), flush=True)
+
+
 def lambda_handler(event, context):
     _T0[0] = time.monotonic()
+    _passo("qrtime-alexa " + VERSAO)
+    # A watchdog: Alexa must hear back before 8 s even if a call hangs where no
+    # timeout reaches (a DNS lookup, an import). The work runs in a thread;
+    # past 7.5 s Alexa gets a polite answer and the log says what was slow.
+    saida = {}
+    fio = threading.Thread(target=lambda: saida.setdefault("r", _tratar(event, context)), daemon=True)
+    fio.start()
+    fio.join(7.5)
+    if "r" in saida:
+        _passo("done")
+        return saida["r"]
+    _passo("watchdog: still waiting at 7.5 s")
+    if "request" in event and "directive" not in event:
+        ar = ((event.get("request") or {}).get("locale") or "").startswith("ar")
+        return _fala(FALAS["sem_ha"][1 if ar else 0])
+    return _erro(event.get("directive", {}))
+
+
+def _tratar(event, context):
     if "request" in event and "directive" not in event:
         return _skill(event)
     d = event.get("directive", {})
