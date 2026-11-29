@@ -11,6 +11,8 @@
 - Magic Remote on Music's menu/lists/sheet/Now Playing, YouTube, Sport Center and Accounts.
 - Alexa video control: seek N s, start over, next episode, rewind/fast-forward, speed (QR TIME voice keys nx/rs/s:/r:).
 - What's this song: 40 s limit, "still listening", answers as notices.
+- Alexa: a series resumes where the profile stopped (same episode, or the next when finished).
+- Voice phase 1 started: skip the intro, sleep timer (nearest step), good night (QR skill intents EN + AR).
 - Alexa side (Lambda zip, not in the IPK): Home Assistant devices join the QR TIME skill (HA_TOKEN), QR Music plays
   films/series ("on TV" or Claude's reading), HA automation wakes an "unavailable" TV. LG's Alexa device renamed by the owner.
 
@@ -29,8 +31,8 @@
 
 ## Ideas the owner picked (Home Assistant + Alexa + QR TIME)
 Phase 1 (voice control of QR TIME, all through the TV device / QR Music skill):
-- 2 "continue on TV" (newest unfinished), 16 next episode / skip intro / rewind 30 s,
-  17 subtitles / audio track by voice, 3 sleep timer by voice, 27 "goodnight" (stop TV + music everywhere, remember where).
+- DONE: 2 continue, 16 next episode / skip intro / rewind, 3 sleep timer, 27 goodnight.
+- Left: 17 subtitles / audio track by voice.
 Phase 2 (music):
 - 7 move the music to another room, 21 "like this song" (YouTube Music favourite),
   23 lyrics of whatever plays (any speaker) on the TV, 20 the film's soundtrack after the film,
