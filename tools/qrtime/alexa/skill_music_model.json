@@ -159,6 +159,52 @@
             "status of {q}",
             "question {q}"
           ]
+        },
+        {
+          "name": "IntroIntent",
+          "slots": [],
+          "samples": [
+            "skip the intro",
+            "skip intro",
+            "skip the opening",
+            "skip the opening credits"
+          ]
+        },
+        {
+          "name": "SonoIntent",
+          "slots": [
+            {
+              "name": "minutos",
+              "type": "AMAZON.NUMBER"
+            }
+          ],
+          "samples": [
+            "sleep in {minutos} minutes",
+            "turn off in {minutos} minutes",
+            "sleep timer {minutos} minutes",
+            "set a sleep timer for {minutos} minutes",
+            "turn the tv off in {minutos} minutes"
+          ]
+        },
+        {
+          "name": "SonoOffIntent",
+          "slots": [],
+          "samples": [
+            "cancel the sleep timer",
+            "stop the sleep timer",
+            "turn off the sleep timer"
+          ]
+        },
+        {
+          "name": "BoaNoiteIntent",
+          "slots": [],
+          "samples": [
+            "good night",
+            "goodnight",
+            "say good night",
+            "we are going to sleep",
+            "i am going to sleep"
+          ]
         }
       ],
       "types": []

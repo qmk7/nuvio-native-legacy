@@ -445,6 +445,9 @@ FALAS = {
     "o_que": ("What should I play?", "شو أشغّل لك؟"),
     "sem_ha": ("Home Assistant did not answer.", "ما ردّ هوم أسيستنت."),
     "ok": ("OK.", "تمام."),
+    "sono": ("The TV will sleep in %d minutes.", "التلفزيون بينام بعد %d دقيقة."),
+    "sono_off": ("Sleep timer off.", "طفيت مؤقت النوم."),
+    "boa_noite": ("Good night.", "تصبح على خير."),
     "casa_nao": ("I couldn't read the house right now.", "ما قدرت أقرا حالة البيت الحين."),
     "tocando": ("Playing %s.", "أشغّل %s."),
     "ajuda": ("Say, play a song or an artist, in a room, or everywhere.", "قل: شغّل أغنية أو فنان، في غرفة، أو في كل البيت."),
@@ -542,6 +545,24 @@ def _skill(event):
         if not _ha(msg):
             return _fala(t("sem_ha"))
         return _fala(fala)
+    # Phase 1 voice commands for QR TIME (fixed phrases; a routine can drop "ask QR").
+    if nome == "IntroIntent":
+        return _fala(t("ok") if _ha({"acao": "tecla", "k": "in"}) else t("sem_ha"))
+    if nome in ("SonoIntent", "SonoOffIntent"):
+        try:
+            m = 0 if nome == "SonoOffIntent" else int(((intent.get("slots") or {}).get("minutos") or {}).get("value") or 30)
+        except ValueError:
+            m = 30
+        if m > 0:  # the TV's timer steps (ajustes_sono_definir): say the one it will use
+            m = min((15, 30, 60, 90, 120), key=lambda v: abs(v - m))
+        if not _ha({"acao": "tecla", "k": "z:%d" % m}):
+            return _fala(t("sem_ha"))
+        return _fala(t("sono_off") if not m else t("sono") % m)
+    if nome == "BoaNoiteIntent":
+        # Good night: music stops everywhere and the TV goes off.
+        a = _ha({"acao": "musica_tecla", "onde": "casa", "k": "stop"})
+        b = _ha({"acao": "desligar"})
+        return _fala(t("boa_noite") if a or b else t("sem_ha"))
     if nome in PERGUNTA_POR_INTENT:
         q = ((intent.get("slots") or {}).get("q") or {}).get("value") or ""
         if not q:
@@ -555,7 +576,7 @@ def _skill(event):
     return _fala(t("nao"))
 
 
-VERSAO = "2026-11-29e"
+VERSAO = "2026-11-29f"
 
 
 def _passo(t):

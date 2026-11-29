@@ -2962,6 +2962,15 @@ void ajustes_visitante_zerar(void) { if (valor[AJ_VISITANTE]) { valor[AJ_VISITAN
 int ajustes_quali_alerta(void) { return lig(AJ_QUALI_ALERTA); }
 int ajustes_sono_minutos(void) { static const int m[6] = { 0, 15, 30, 60, 90, 120 }; int v = valor[AJ_SONO]; return v < 0 || v > 5 ? 0 : m[v]; }
 void ajustes_sono_zerar(void) { if (valor[AJ_SONO]) { valor[AJ_SONO] = 0; gravar(); } }
+// QR TIME voice: the sleep timer's nearest step to `minutos` (0 = off).
+int ajustes_sono_definir(int minutos) {
+  static const int m[6] = { 0, 15, 30, 60, 90, 120 };
+  int melhor = 0;
+  for (int i = 1; i < 6; i++) if (abs(m[i] - minutos) < abs(m[melhor] - minutos)) melhor = i;
+  if (minutos > 0 && !melhor) melhor = 1;
+  if (valor[AJ_SONO] != melhor) { valor[AJ_SONO] = melhor; gravar(); }
+  return m[melhor];
+}
 int ajustes_esmaecer(void)         { int v = valor[AJ_ESMAECER]; return v < 0 || v > 5 ? 3 : v; }
 int ajustes_descanso_estilo(void)  { int v = valor[AJ_DESCANSO_ESTILO]; return v < 0 || v > 2 ? 0 : v; }
 int ajustes_descanso_fonte(void)   { int v = valor[AJ_DESCANSO_FONTE]; return v < 0 || v > 1 ? 0 : v; }

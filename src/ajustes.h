@@ -834,6 +834,7 @@ int  ajustes_quali_alerta(void);   // better-version notices (qualialerta.c)
 int  ajustes_visitante(void);
 void ajustes_visitante_zerar(void);   // morning greeting on (bomdia.c)
 void ajustes_sono_zerar(void);
+int  ajustes_sono_definir(int minutos);   // QR TIME voice: nearest step, returns the minutes set
 
 // O CAMINHO DE VOLTA (#85): devolve em *saida uma copia do blob `base` (o mesmo
 // objeto `settings_json` que ajustes_aplicar_blob le) com os valores DESTA TV

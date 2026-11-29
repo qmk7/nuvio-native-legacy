@@ -481,6 +481,15 @@ static void teclasInjetadas(void (*entregar)(const SDL_Event *)) {
     // Voice (Alexa): straight to the player, not as keys.
     if (!strcmp(nome, "nx")) { player_voz("proximo", 0); continue; }
     if (!strcmp(nome, "rs")) { player_voz("inicio", 0); continue; }
+    if (!strcmp(nome, "in")) { player_voz("intro", 0); continue; }
+    if (nome[0] == 'z' && nome[1] == ':') {
+      char t[96];
+      int m = ajustes_sono_definir(atoi(nome + 2));
+      if (m) snprintf(t, sizeof t, i18n("A TV dorme em %d minutos."), m);
+      else snprintf(t, sizeof t, "%s", i18n("Temporizador de sono desligado."));
+      ilha_avisar("sono_voz", ILHA_INFO, NULL, t, 3500u, 0);
+      continue;
+    }
     if (nome[0] == 's' && nome[1] == ':') { player_voz("pular", atof(nome + 2)); continue; }
     if (nome[0] == 'r' && nome[1] == ':') { player_voz("velocidade", atof(nome + 2)); continue; }
     k = codigoDaTecla(nome);

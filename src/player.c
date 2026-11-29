@@ -7529,6 +7529,15 @@ int player_voz(const char *cmd, double arg) {
   if (!strcmp(cmd, "proximo")) return ativarBotao(PLR_PROXIMO, 0);
   if (!strcmp(cmd, "inicio")) return ativarBotao(PLR_REINICIAR, 0);
   if (!comVideo || ehCanal()) return 0;
+  if (!strcmp(cmd, "intro")) {
+    double fim;
+    if (!trechoPulavel(&fim)) { player_toast(i18n("Nenhuma abertura marcada neste ponto."), 2500u); return 0; }
+    skipManualSerie();
+    pularTrecho(puloDestino(fim));
+    buscarUsuario(posSeg);
+    printf("[voz] abertura pulada\n");
+    return 1;
+  }
   if (!strcmp(cmd, "pular") && isfinite(arg) && arg != 0.0) {
     double d = video_duracao(), p = video_pos() + arg;
     if (p < 0.0) p = 0.0;
