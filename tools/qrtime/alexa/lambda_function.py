@@ -35,6 +35,7 @@ import threading
 import re
 import os
 import time
+import urllib.error
 import urllib.request
 import uuid
 
@@ -277,8 +278,8 @@ FALA_ONDE = {"soundbar": "the soundbar", "kitchen": "the kitchen", "bedroom": "t
 
 
 # ---- understanding free speech with Claude (optional) ----
-# With ANTHROPIC_API_KEY set on the Lambda (and the "anthropic" package in the
-# upload zip), whatever was said after "play" is read by Claude: what to
+# With ANTHROPIC_API_KEY set on the Lambda (plain HTTPS to the Messages API: no
+# SDK, which took longer to load than Alexa waits), whatever was said after "play" is read by Claude: what to
 # search on YouTube Music, which speakers, radio or not, a volume. Without the
 # key (or if Claude is slow or fails) the words go to Music Assistant as said.
 MODELO = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")  # fast: Alexa waits 8 s
@@ -310,52 +311,48 @@ SISTEMA = (
 )
 
 
-def _entender(frase, onde_padrao):
-    """Claude's reading of `frase`, or None (no key, no package, slow, refused)."""
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+def _claude(system, user, max_tokens, schema=None, timeout=3.0):
+    """Claude's text answer (Messages API over plain HTTPS: no SDK to load), None on any failure."""
+    chave = os.environ.get("ANTHROPIC_API_KEY", "")
+    if not chave or timeout < 0.8:
         return None
-    _passo("claude: import")
+    oc = {"effort": "low"}
+    if schema:
+        oc["format"] = {"type": "json_schema", "schema": schema}
+    corpo = {"model": MODELO, "max_tokens": max_tokens, "output_config": oc, "system": system,
+             "messages": [{"role": "user", "content": user}]}
+    req = urllib.request.Request("https://api.anthropic.com/v1/messages", data=json.dumps(corpo).encode(), method="POST",
+                                 headers={"x-api-key": chave, "anthropic-version": "2023-06-01",
+                                          "content-type": "application/json"})
+    _passo("claude: ask")
     try:
-        import anthropic
-    except ImportError:
-        print("claude: anthropic package not in the zip")
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            d = json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        print("claude: status %s" % e.code)
         return None
+    except Exception as e:
+        print("claude: %s" % type(e).__name__)
+        return None
+    _passo("claude: answered")
+    if d.get("stop_reason") == "refusal":
+        print("claude: refusal")
+        return None
+    return next((b.get("text", "") for b in d.get("content") or [] if b.get("type") == "text"), "") or None
+
+
+def _entender(frase, onde_padrao):
+    """Claude's reading of `frase`, or None (no key, slow, refused, unreadable)."""
     if _resta() < 4.0:
         return None
-    _passo("claude: music")
+    texto = _claude(SISTEMA, "Default speakers: %s.\nRequest: %s" % (onde_padrao, frase), 1000, ESQUEMA,
+                    timeout=min(3.5, _resta() - 2.5))
     try:
-        cli = anthropic.Anthropic(timeout=min(3.5, _resta() - 2.5), max_retries=0)  # Alexa waits 8 s for the whole answer
-        pedido = dict(
-            model=MODELO,
-            max_tokens=1000,
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": ESQUEMA}},
-            system=SISTEMA,
-            messages=[{"role": "user", "content": "Default speakers: %s.\nRequest: %s" % (onde_padrao, frase)}],
-        )
-        if "haiku" in MODELO:  # no server-side fallback for Haiku
-            r = cli.messages.create(**pedido)
-        else:
-            r = cli.beta.messages.create(betas=["server-side-fallback-2026-07-01"], fallbacks="default", **pedido)
-        _passo("claude: answered")
-        if r.stop_reason == "refusal":
-            print("claude: refusal")
-            return None
-        texto = next((b.text for b in r.content if b.type == "text"), "")
-        d = json.loads(texto)
-        if not d.get("busca"):
-            return None
-        return d
-    except anthropic.APITimeoutError:
-        print("claude: timeout")
-    except anthropic.RateLimitError:
-        print("claude: rate limited")
-    except anthropic.APIStatusError as e:
-        print("claude: status %s" % e.status_code)
-    except anthropic.APIConnectionError:
-        print("claude: connection")
-    except (ValueError, StopIteration):
+        d = json.loads(texto) if texto else None
+    except ValueError:
         print("claude: unreadable answer")
-    return None
+        return None
+    return d if d and d.get("busca") else None
 
 
 TITULO_ESQUEMA = {
@@ -372,32 +369,15 @@ TITULO_ESQUEMA = {
 
 def _titulo_ia(frase):
     """The film / series Alexa heard, as IMDb lists it (Arabic names spelled any way in English). None without Claude."""
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    if _resta() < 4.0:
         return None
-    _passo("claude: import")
+    texto = _claude("Someone asked a TV to play a film or series by voice; speech recognition wrote what they said. "
+                    "Give the title as IMDb lists it, its Arabic title if it is an Arabic work, and whether it is a film or a series "
+                    "(empty when unsure). If you do not recognise it, return the words as they are.",
+                    frase, 500, TITULO_ESQUEMA, timeout=min(3.0, _resta() - 2.5))
     try:
-        import anthropic
-    except ImportError:
-        return None
-    try:
-        if _resta() < 4.0:
-            return None
-        _passo("claude: title")
-        cli = anthropic.Anthropic(timeout=min(3.0, _resta() - 2.5), max_retries=0)
-        r = cli.messages.create(
-            model=MODELO, max_tokens=500,
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": TITULO_ESQUEMA}},
-            system="Someone asked a TV to play a film or series by voice; speech recognition wrote what they said. "
-                   "Give the title as IMDb lists it, its Arabic title if it is an Arabic work, and whether it is a film or a series "
-                   "(empty when unsure). If you do not recognise it, return the words as they are.",
-            messages=[{"role": "user", "content": frase}],
-        )
-        _passo("claude: answered")
-        if r.stop_reason == "refusal":
-            return None
-        return json.loads(next((b.text for b in r.content if b.type == "text"), "") or "null")
-    except Exception as e:  # any failure: play with the words as heard
-        print("claude title: %s" % type(e).__name__)
+        return json.loads(texto) if texto else None
+    except ValueError:
         return None
 
 
@@ -445,30 +425,15 @@ def _estados_casa():
 def _pergunta(prefixo, q, ar):
     """Claude's short spoken answer about the house, None when it cannot answer."""
     casa = _estados_casa()
-    if not casa or not os.environ.get("ANTHROPIC_API_KEY"):
+    if not casa or _resta() < 2.0:
         return None
-    _passo("claude: import")
-    try:
-        import anthropic
-        if _resta() < 2.0:
-            return None
-        cli = anthropic.Anthropic(timeout=_resta() - 0.5, max_retries=0)
-        r = cli.messages.create(
-            model=MODELO, max_tokens=300, output_config={"effort": "low"},
-            system="You answer a spoken question about a home from its Home Assistant states. Answer in one or two short "
-                   "sentences meant to be spoken by Alexa, " + ("in Gulf Arabic" if ar else "in English") + ", with no lists, "
-                   "markdown or entity ids. Times left: say them in minutes or hours. If the states do not say, say so briefly. "
-                   "The time now (UTC) is " + time.strftime("%H:%M", time.gmtime()) + ".",
-            messages=[{"role": "user", "content": "Home states:\n" + casa + "\n\nQuestion (speech recognition; it began with '"
-                       + prefixo + "'): " + q}],
-        )
-        _passo("claude: answered")
-        if r.stop_reason == "refusal":
-            return None
-        return next((b.text for b in r.content if b.type == "text"), "").strip() or None
-    except Exception as e:
-        print("claude house: %s" % type(e).__name__)
-        return None
+    texto = _claude("You answer a spoken question about a home from its Home Assistant states. Answer in one or two short "
+                    "sentences meant to be spoken by Alexa, " + ("in Gulf Arabic" if ar else "in English") + ", with no lists, "
+                    "markdown or entity ids. Times left: say them in minutes or hours. If the states do not say, say so briefly. "
+                    "The time now (UTC) is " + time.strftime("%H:%M", time.gmtime()) + ".",
+                    "Home states:\n" + casa + "\n\nQuestion (speech recognition; it began with '" + prefixo + "'): " + q,
+                    300, timeout=_resta() - 0.5)
+    return texto.strip() if texto else None
 
 
 def _fala(texto, fim=True):
@@ -590,7 +555,7 @@ def _skill(event):
     return _fala(t("nao"))
 
 
-VERSAO = "2026-11-29c"
+VERSAO = "2026-11-29d"
 
 
 def _passo(t):
