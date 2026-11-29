@@ -1287,6 +1287,7 @@
   T("Canal ao vivo, sem grade de programação", "قناة مباشرة، بلا جدول"),
   T("Canal em miniatura", "صورة داخل صورة"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "لم تعد القنوات البطيئة، مثل 4K، تُتخطى."),
+  T("Canal não encontrado: %s", "لم يتم العثور على القناة: %s"),
   T("Canal vinculado ao jogo.", "رُبطت القناة بالمباراة."),
   T("Canal −", "قناة −"),
   T("Cancelada", "أُلغي"),

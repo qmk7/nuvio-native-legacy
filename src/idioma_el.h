@@ -1287,6 +1287,7 @@
   T("Canal ao vivo, sem grade de programação", "Ζωντανό κανάλι, χωρίς πρόγραμμα"),
   T("Canal em miniatura", "Εικόνα σε εικόνα"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "Τα αργά κανάλια, όπως τα 4K, δεν παραλείπονται πια."),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "Κανάλι −"),
   T("Cancelada", "Ακυρώθηκε"),

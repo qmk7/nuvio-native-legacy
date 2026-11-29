@@ -179,6 +179,20 @@ int casaha_tocar_modo(const char *tipo, const char *q, const char *q2, const cha
   pthread_detach(t);
   return 1;
 }
+// "Play MBC 1": a live channel by name, looked up on the app thread (guia.c).
+static char canalPedido[120];
+void casaha_canal(const char *nome) {
+  pthread_mutex_lock(&trava);
+  snprintf(canalPedido, sizeof canalPedido, "%s", nome ? nome : "");
+  pthread_mutex_unlock(&trava);
+}
+int casaha_pegar_canal(char *nome, size_t n) {
+  int r = 0;
+  pthread_mutex_lock(&trava);
+  if (canalPedido[0]) { snprintf(nome, n, "%s", canalPedido); canalPedido[0] = 0; r = 1; }
+  pthread_mutex_unlock(&trava);
+  return r;
+}
 int casaha_pendente(void) {
   int r;
   pthread_mutex_lock(&trava);

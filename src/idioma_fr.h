@@ -1286,6 +1286,7 @@
   T("Canal ao vivo, sem grade de programação", "Chaîne en direct, sans grille de programmes"),
   T("Canal em miniatura", "Chaîne en miniature"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "Les chaînes lentes à s'ouvrir, comme la 4K, ne sont plus ignorées."),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "Chaîne −"),
   T("Cancelada", "Annulée"),

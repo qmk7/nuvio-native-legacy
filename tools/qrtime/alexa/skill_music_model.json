@@ -248,6 +248,22 @@
             "play any episode of {q}",
             "shuffle {q}"
           ]
+        },
+        {
+          "name": "CanalIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "play the channel {q}",
+            "put on the channel {q}",
+            "open the channel {q}",
+            "watch the channel {q}",
+            "channel {q}"
+          ]
         }
       ],
       "types": []

@@ -1287,6 +1287,7 @@
   T("Canal ao vivo, sem grade de programação", "Live kanaal, geen schema"),
   T("Canal em miniatura", "Beeld-in-beeld"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "Trage kanalen, zoals 4K, worden niet langer overgeslagen."),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "Kanaal −"),
   T("Cancelada", "Geannuleerd"),

@@ -5722,6 +5722,27 @@ void app_atualizar(float dt, Uint32 agora) {
   // title page gives way; the new page opens below like any other and plays
   // once it is this title's page. A playing video is not interrupted: the
   // request waits until it is closed.
+  // "Play MBC 1": the live channel by name; the channel list loads first if
+  // it is not in yet (20 s at most).
+  { static char canalVoz[120];
+    static Uint32 canalDesde;
+    char nome[120];
+    CatItem it;
+    if (casaha_pegar_canal(nome, sizeof nome)) { snprintf(canalVoz, sizeof canalVoz, "%s", nome); canalDesde = SDL_GetTicks(); guia_carregar(); }
+    if (canalVoz[0]) {
+      int num = (int)strspn(canalVoz, "0123456789") == (int)strlen(canalVoz) ? atoi(canalVoz) : 0;
+      if (num > 0 ? guia_numero_canal(num, &it, NULL, 0, 1) : guia_canal_por_nome(canalVoz, &it, 1)) {
+        printf("[casa] canal por voz\n"); fflush(stdout);
+        if (detail_aberto()) detail_fechar_seco();
+        tocarCanal(&it);
+        canalVoz[0] = 0;
+      } else if (SDL_GetTicks() - canalDesde > 20000u) {
+        char t[200];
+        snprintf(t, sizeof t, i18n("Canal não encontrado: %s"), canalVoz);
+        ilha_avisar("casa_canal", ILHA_INFO, "aj_tv", t, 4000u, 0);
+        canalVoz[0] = 0;
+      }
+    } }
   { char ha[64], modo[16];
     // "Add X to my list": straight to the Trakt watchlist, nothing opens.
     if (casaha_pegar_modo(ha, sizeof ha, modo, sizeof modo)) {

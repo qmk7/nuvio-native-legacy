@@ -1286,6 +1286,7 @@
   T("Canal ao vivo, sem grade de programação", "Canal live, fără grilă de programe"),
   T("Canal em miniatura", "Canal în miniatură"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "Canalele lente la deschidere, ca 4K, nu mai sunt sărite."),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "Canal −"),
   T("Cancelada", "Anulată"),

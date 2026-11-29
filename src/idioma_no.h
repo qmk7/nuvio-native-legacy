@@ -1287,6 +1287,7 @@
   T("Canal ao vivo, sem grade de programação", "Direktekanal, uten programoversikt"),
   T("Canal em miniatura", "Bilde-i-bilde"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "Kanaler som er trege å åpne, som 4K, hoppes ikke lenger over."),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "Kanal −"),
   T("Cancelada", "Kansellert"),

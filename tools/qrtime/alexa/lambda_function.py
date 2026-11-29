@@ -206,6 +206,7 @@ def _discovery(directive):
                     cap("Alexa.RemoteVideoPlayer", configuration={"operations": ["SearchAndPlay"]}),
                     cap("Alexa.PlaybackController", supportedOperations=["Play", "Pause", "Stop", "StartOver", "Next", "Rewind", "FastForward"]),
                     cap("Alexa.SeekController"),
+                    cap("Alexa.ChannelController"),
                     cap("Alexa.Launcher"),
                     cap("Alexa.StepSpeaker"),
                     cap("Alexa.EndpointHealth", properties={"supported": [{"name": "connectivity"}], "retrievable": False}),
@@ -547,6 +548,11 @@ def _skill(event):
         if not _ha(msg):
             return _fala(t("sem_ha"))
         return _fala(fala)
+    if nome == "CanalIntent":
+        q = ((intent.get("slots") or {}).get("q") or {}).get("value") or ""
+        if not q:
+            return _fala(t("o_que"), fim=False)
+        return _fala(t("tocando") % q if _ha({"acao": "canal", "q": q}) else t("sem_ha"))
     # A title with a twist: to my Trakt list, its latest or a random episode.
     if nome in MODO_POR_INTENT:
         q = ((intent.get("slots") or {}).get("q") or {}).get("value") or ""
@@ -590,7 +596,7 @@ def _skill(event):
     return _fala(t("nao"))
 
 
-VERSAO = "2026-11-29g"
+VERSAO = "2026-11-29h"
 
 
 def _passo(t):
@@ -652,6 +658,17 @@ def _tratar(event, context):
         if not _ha(msg):
             return _erro(d)
         return _ok(d)
+    if ns == "Alexa.ChannelController" and name in ("ChangeChannel", "SkipChannels"):
+        # "Alexa, change channel to MBC on TV" / "channel 5": QR TIME's live channels.
+        pl = d.get("payload") or {}
+        if name == "SkipChannels":
+            n = int(pl.get("channelCount") or 0)
+            ok = n and _ha({"acao": "tecla", "k": "up" if n < 0 else "down"})
+        else:
+            ch, meta = pl.get("channel") or {}, pl.get("channelMetadata") or {}
+            q = (meta.get("name") or ch.get("callSign") or ch.get("affiliateCallSign") or str(ch.get("number") or "")).strip()
+            ok = q and _ha({"acao": "canal", "q": q})
+        return _ok(d) if ok else _erro(d)
     if ns == "Alexa.SeekController" and name == "AdjustSeekPosition":
         # "Alexa, rewind 30 seconds / skip ahead 2 minutes on TV"
         ms = int((d.get("payload") or {}).get("deltaPositionMilliseconds") or 0)

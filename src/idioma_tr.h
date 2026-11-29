@@ -1287,6 +1287,7 @@
   T("Canal ao vivo, sem grade de programação", "Canlı kanal, programsız"),
   T("Canal em miniatura", "Pencere içinde pencere"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "4K gibi yavaş kanallar artık atlanmıyor."),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "Kanal −"),
   T("Cancelada", "İptal edildi"),

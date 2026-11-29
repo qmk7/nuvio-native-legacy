@@ -1287,6 +1287,7 @@
   T("Canal ao vivo, sem grade de programação", "ライブチャンネル、番組表なし"),
   T("Canal em miniatura", "ピクチャー・イン・ピクチャー"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "4K など開くのが遅いチャンネルも、スキップされなくなりました。"),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "チャンネル −"),
   T("Cancelada", "打ち切り"),

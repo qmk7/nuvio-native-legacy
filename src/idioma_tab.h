@@ -1286,6 +1286,7 @@
   { "Canal ao vivo, sem grade de programação", "Live channel, no schedule" },
   { "Canal em miniatura", "Picture in picture" },
   { "Canal lento para abrir, como o 4K, não é mais pulado.", "Slow channels, like 4K, are no longer skipped." },
+  { "Canal não encontrado: %s", "Channel not found: %s" },
   { "Canal vinculado ao jogo.", "Channel linked to the match." },
   { "Canal −", "Channel −" },
   { "Cancelada", "Cancelled" },

@@ -1287,6 +1287,7 @@
   T("Canal ao vivo, sem grade de programação", "Tiesioginis kanalas, be tvarkaraščio"),
   T("Canal em miniatura", "Vaizdas vaizde"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "Lėti kanalai, pvz., 4K, nebepraleidžiami."),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "Kanalas −"),
   T("Cancelada", "Atšaukta"),

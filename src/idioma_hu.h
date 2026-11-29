@@ -1287,6 +1287,7 @@
   T("Canal ao vivo, sem grade de programação", "Élő csatorna, menetrend nélkül"),
   T("Canal em miniatura", "Kép a képben"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "A lassú csatornákat, például a 4K-t, már nem hagyja ki."),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "Csatorna −"),
   T("Cancelada", "Megszakítva"),

@@ -1287,6 +1287,7 @@
   T("Canal ao vivo, sem grade de programação", "Kênh trực tiếp, không có lịch phát"),
   T("Canal em miniatura", "Hình trong hình"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "Các kênh chậm, như 4K, không còn bị bỏ qua nữa."),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "Kênh −"),
   T("Cancelada", "Đã hủy"),

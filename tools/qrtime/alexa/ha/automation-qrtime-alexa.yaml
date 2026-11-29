@@ -35,7 +35,7 @@ actions:
       - stop: "music"
   - if:
       - condition: template
-        value_template: "{{ acao in ['tocar', 'ligar', 'abrir'] and states(tv) in ['off', 'unavailable', 'unknown'] }}"
+        value_template: "{{ acao in ['tocar', 'canal', 'ligar', 'abrir'] and states(tv) in ['off', 'unavailable', 'unknown'] }}"
     then:
       - action: wake_on_lan.send_magic_packet
         data:
@@ -107,16 +107,16 @@ actions:
       - stop: "other app"
   - if:
       - condition: template
-        value_template: "{{ acao not in ['tocar', 'tecla'] }}"
+        value_template: "{{ acao not in ['tocar', 'canal', 'tecla'] }}"
     then:
       - stop: "done"
   - variables:
-      rota: "{{ 'tocar' if acao == 'tocar' else 'tecla' }}"
+      rota: "{{ acao if acao in ['tocar', 'canal'] else 'tecla' }}"
       corpo: >-
-        {% if acao == 'tocar' %}q={{ trigger.json.q | default('') | urlencode }}&tipo={{ trigger.json.tipo | default('') }}&q2={{ trigger.json.q2 | default('') | urlencode }}&modo={{ trigger.json.modo | default('') | urlencode }}{% else %}k={{ {'pause': 'play', 'stop': 'back'}.get(k, k) | urlencode }}{% endif %}
+        {% if acao == 'canal' %}q={{ trigger.json.q | default('') | urlencode }}{% elif acao == 'tocar' %}q={{ trigger.json.q | default('') | urlencode }}&tipo={{ trigger.json.tipo | default('') }}&q2={{ trigger.json.q2 | default('') | urlencode }}&modo={{ trigger.json.modo | default('') | urlencode }}{% else %}k={{ {'pause': 'play', 'stop': 'back'}.get(k, k) | urlencode }}{% endif %}
   - if:
       - condition: template
-        value_template: "{{ acao == 'tocar' and state_attr(tv, 'source') != 'QR TIME' }}"
+        value_template: "{{ acao in ['tocar', 'canal'] and state_attr(tv, 'source') != 'QR TIME' }}"
     then:
       - delay: "00:00:03"
       - action: media_player.select_source

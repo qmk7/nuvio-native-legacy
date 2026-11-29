@@ -83,6 +83,7 @@ int  guia_zap_ver(const char *idAtual, int dir, CatItem *saida);
 int  guia_e_m3u(const char *id);
 int  guia_m3u_canal(const char *id, char *url, size_t nu, char *ua, size_t nua, char *ref, size_t nr);
 int  guia_numero_canal(int numero, CatItem *saida, char *fonte, size_t nf, int aplicar);
+int  guia_canal_por_nome(const char *nome, CatItem *saida, int aplicar);   // QR TIME voice
 
 // Para o OSD do canal ao vivo (aovivo.h): posicao na ordem do guia, categoria,
 // favorito e o programa no ar de QUALQUER canal da lista (banner do zapping).

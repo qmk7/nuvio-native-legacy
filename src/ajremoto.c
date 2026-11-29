@@ -160,6 +160,7 @@ static void pedido(const LwPedido *p) {
   // Home Assistant: a notice on the TV (doorbell, washer done...), with an
   // optional picture (https, or http on the home network) and a pause.
   if (!strcmp(p->rota, "aviso")) { avisoDaCasa(p); return; }
+  if (!strcmp(p->rota, "canal")) { if (lanweb_campo(p->corpo, "q", q, sizeof q) && q[0]) casaha_canal(q); return; }
   if (!strcmp(p->rota, "tecla")) {
     if (lanweb_campo(p->corpo, "k", t, sizeof t)) celapps_injetar_tecla(t);
     return;

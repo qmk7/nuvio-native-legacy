@@ -8,6 +8,8 @@ int  casaha_tocar_alt(const char *tipo, const char *q, const char *q2);
 int  casaha_tocar_modo(const char *tipo, const char *q, const char *q2, const char *modo);   // modo: "", lista, ultimo, aleatorio
 int  casaha_pegar_modo(char *imdb, size_t n, char *modo, size_t nm);   // q2: the title's other name (Arabic / English)
 void casaha_normalizar(const char *t, char *d, size_t n);       // transliteration-tolerant title key
+void casaha_canal(const char *nome);                         // a live channel by name (TV link "canal")
+int  casaha_pegar_canal(char *nome, size_t n);               // app loop
 int  casaha_pendente(void);                                  // a request being looked up or waiting to open
 // app.c: the account's own titles first (Continue watching, history, home
 // rows); 1 = `id` is the one to play.

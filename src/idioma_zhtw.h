@@ -1287,6 +1287,7 @@
   T("Canal ao vivo, sem grade de programação", "直播頻道，沒有節目表"),
   T("Canal em miniatura", "子母畫面"),
   T("Canal lento para abrir, como o 4K, não é mais pulado.", "像 4K 這樣開啟較慢的頻道不再被跳過。"),
+  T("Canal não encontrado: %s", "Channel not found: %s"),
   T("Canal vinculado ao jogo.", "Channel linked to the match."),
   T("Canal −", "頻道 −"),
   T("Cancelada", "已取消"),

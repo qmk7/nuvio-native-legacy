@@ -41,6 +41,7 @@
 // nunca tocam no staging — mesma disciplina do epg.c.
 #include "horafmt.h"
 #include "guia.h"
+#include "casaha.h"
 #include "idcanal.h"
 #include "registro.h"
 #include "guiaaddons.h"
@@ -3585,6 +3586,39 @@ int guia_numero_canal(int numero, CatItem *saida, char *fonte, size_t nf, int ap
     snprintf(pedidoBase, sizeof pedidoBase, "%s", canais[idx].base);
     snprintf(pedidoTipo, sizeof pedidoTipo, "%s", canais[idx].tipo);
   }
+  }
+  return 1;
+}
+
+// QR TIME voice: the channel whose name matches `nome` (transliteration-
+// tolerant, casaha_normalizar): the same name first, then a name that starts
+// with it, then one that contains it; favourites and shorter names win ties.
+// `aplicar` as in guia_numero_canal. 0 = list not ready or no match.
+int guia_canal_por_nome(const char *nome, CatItem *saida, int aplicar) {
+  char q[128], n[128];
+  int melhor = -1, nota = 0;
+  if (estado != G_PRONTO || nCanais < 1 || !nome || !nome[0]) return 0;
+  casaha_normalizar(nome, q, sizeof q);
+  if (!q[0]) return 0;
+  for (int i = 0; i < nCanais; i++) {
+    int v;
+    const char *ach;
+    if (!canais[i].nome) continue;
+    casaha_normalizar(canais[i].nome, n, sizeof n);
+    if (!strcmp(n, q)) v = 3000;
+    else if (!strncmp(n, q, strlen(q))) v = 2000;
+    else if ((ach = strstr(n, q)) && (ach == n || ach[-1] == ' ')) v = 1000;
+    else continue;
+    v += (canais[i].fav ? 500 : 0) + 200 - (int)(strlen(n) < 200 ? strlen(n) : 200);
+    if (v > nota) { nota = v; melhor = i; }
+  }
+  if (melhor < 0) return 0;
+  if (saida) {
+    canalParaItem(&canais[melhor], saida);
+    if (aplicar) {
+      snprintf(pedidoBase, sizeof pedidoBase, "%s", canais[melhor].base);
+      snprintf(pedidoTipo, sizeof pedidoTipo, "%s", canais[melhor].tipo);
+    }
   }
   return 1;
 }
