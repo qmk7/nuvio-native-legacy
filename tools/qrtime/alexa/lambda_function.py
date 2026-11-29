@@ -548,6 +548,33 @@ def _skill(event):
         if not _ha(msg):
             return _fala(t("sem_ha"))
         return _fala(fala)
+    # Claude about films and series: spoiler-free plot, is it worth it, surprise me.
+    if nome in ("SobreIntent", "ValeIntent"):
+        q = ((intent.get("slots") or {}).get("q") or {}).get("value") or ""
+        if not q:
+            return _fala(t("o_que"), fim=False)
+        pedido = ("In two or three short spoken sentences, without any spoiler, say what this film or series is about"
+                  if nome == "SobreIntent" else
+                  "In two short spoken sentences, say whether this film or series is worth watching: its general reputation "
+                  "(critics and audiences, IMDb-style rating if you know it), who would enjoy it, and its length or number of seasons")
+        texto = _claude(pedido + (", in Gulf Arabic." if ar else ", in English.") + " No lists or markdown. If you do not know the title, say so briefly.",
+                        q, 300, timeout=_resta() - 0.5)
+        return _fala(texto.strip() if texto else t("nao"))
+    if nome in ("SurpresaIntent", "SurpresaGeneroIntent"):
+        genero = ((intent.get("slots") or {}).get("q") or {}).get("value") or ""
+        texto = _claude("Pick ONE well-liked film (or a short series) to watch tonight" + (" of this kind: " + genero if genero else "") +
+                        ". Prefer acclaimed, widely available titles and vary your picks. Answer with the title as IMDb lists it.",
+                        "Surprise me." + (" Something " + genero + "." if genero else ""), 200, TITULO_ESQUEMA, timeout=min(3.5, _resta() - 2.5))
+        try:
+            ia = json.loads(texto) if texto else None
+        except ValueError:
+            ia = None
+        if not ia or not ia.get("titulo"):
+            return _fala(t("nao"))
+        msg = {"acao": "tocar", "q": ia["titulo"], "tipo": ia.get("tipo") or "", "q2": ia.get("arabe") or ""}
+        if not _ha(msg):
+            return _fala(t("sem_ha"))
+        return _fala(t("tocando") % ia["titulo"])
     if nome == "CanalIntent":
         q = ((intent.get("slots") or {}).get("q") or {}).get("value") or ""
         if not q:
@@ -596,7 +623,7 @@ def _skill(event):
     return _fala(t("nao"))
 
 
-VERSAO = "2026-11-29h"
+VERSAO = "2026-11-29i"
 
 
 def _passo(t):

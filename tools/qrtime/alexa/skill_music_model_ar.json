@@ -230,6 +230,59 @@
             "حط قناة {q}",
             "قناة {q}"
           ]
+        },
+        {
+          "name": "SobreIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "وش قصة {q}",
+            "عن ايش {q}",
+            "ايش قصة {q}",
+            "كلمني عن {q}"
+          ]
+        },
+        {
+          "name": "ValeIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "يستاهل {q}",
+            "{q} يستاهل المشاهدة",
+            "هل {q} حلو",
+            "انصحني ب {q}"
+          ]
+        },
+        {
+          "name": "SurpresaIntent",
+          "slots": [],
+          "samples": [
+            "فاجئني",
+            "اختار لي شي",
+            "اختار لي فيلم",
+            "وش اشوف الليلة"
+          ]
+        },
+        {
+          "name": "SurpresaGeneroIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "فاجئني ب {q}",
+            "اختار لي {q}"
+          ]
         }
       ],
       "types": []

@@ -264,6 +264,60 @@
             "watch the channel {q}",
             "channel {q}"
           ]
+        },
+        {
+          "name": "SobreIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "what is {q} about",
+            "what's {q} about",
+            "tell me about {q}",
+            "what happens in {q}"
+          ]
+        },
+        {
+          "name": "ValeIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "is {q} worth watching",
+            "is {q} any good",
+            "should i watch {q}",
+            "is {q} good"
+          ]
+        },
+        {
+          "name": "SurpresaIntent",
+          "slots": [],
+          "samples": [
+            "surprise me",
+            "pick something for me",
+            "pick a movie for me",
+            "choose something to watch"
+          ]
+        },
+        {
+          "name": "SurpresaGeneroIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "surprise me with {q}",
+            "pick a {q} for me",
+            "pick me a {q}"
+          ]
         }
       ],
       "types": []
