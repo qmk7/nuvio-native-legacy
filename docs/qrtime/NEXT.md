@@ -13,6 +13,11 @@
 - What's this song: 40 s limit, "still listening", answers as notices.
 - Alexa: a series resumes where the profile stopped (same episode, or the next when finished).
 - Voice phase 1 started: skip the intro, sleep timer (nearest step), good night (QR skill intents EN + AR).
+- Voice: add to my Trakt list, latest / random episode, live channels by name or number (Alexa ChannelController).
+- Home Assistant notices on the TV (aviso route, script qrtime_aviso) + blueprints: doorbell, appliance done, cinema lights, energy guard.
+- QR skill with Claude: what is it about, is it worth watching, surprise me.
+- STILL TO DO: subtitles/audio by voice, sports score / play the match, house status strip, appliance notices need LG ThinQ entities,
+  "what happened in the series" recap, "who is this actor", next-episode reminder, trailer.
 - Alexa side (Lambda zip, not in the IPK): Home Assistant devices join the QR TIME skill (HA_TOKEN), QR Music plays
   films/series ("on TV" or Claude's reading), HA automation wakes an "unavailable" TV. LG's Alexa device renamed by the owner.
 
