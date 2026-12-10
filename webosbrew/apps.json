@@ -1,0 +1,32 @@
+{
+  "paging": {
+    "page": 1,
+    "count": 1,
+    "maxPage": 1,
+    "itemsTotal": 1
+  },
+  "packages": [
+    {
+      "id": "com.qrtime.tv",
+      "title": "QR TIME",
+      "iconUri": "https://raw.githubusercontent.com/qmk7/nuvio-native-legacy/claude/qr-time-architecture-audit-toexj4/deploy/app/icon-large-20.png",
+      "manifestUrl": "https://raw.githubusercontent.com/qmk7/nuvio-native-legacy/claude/qr-time-architecture-audit-toexj4/webosbrew/qrtime.manifest.json",
+      "manifest": {
+        "id": "com.qrtime.tv",
+        "version": "2.1.95",
+        "type": "native",
+        "title": "QR TIME",
+        "appDescription": "QR TIME for LG webOS",
+        "iconUri": "https://raw.githubusercontent.com/qmk7/nuvio-native-legacy/claude/qr-time-architecture-audit-toexj4/deploy/app/icon-large-20.png",
+        "sourceUrl": "https://github.com/qmk7/nuvio-native-legacy",
+        "rootRequired": false,
+        "ipkUrl": "https://github.com/qmk7/nuvio-native-legacy/releases/download/v2.1.95/com.qrtime.tv_2.1.95_arm.ipk",
+        "ipkHash": {
+          "sha256": "89bf81fc930c0831a07953a970304118868d8361e23058aeab89e4609bc3e6c9"
+        }
+      },
+      "shortDescription": "QR TIME for LG webOS",
+      "pool": "main"
+    }
+  ]
+}
