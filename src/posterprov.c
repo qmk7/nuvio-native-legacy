@@ -340,6 +340,14 @@ static int montar_formato(const PosterProvCfg *c, const char *imdb, long tmdb,
         w = snprintf(out, n, "https://api.ratingposterdb.com/%s/tmdb/poster-default/%s-%ld.jpg?fallback=true",
                      c->chave, d.serie ? "series" : "movie", d.tm);
       break;
+    case PP_BETTER:
+      // Only IMDb ids: a title without one keeps its normal poster.
+      if (!d.tt[0]) return 0;
+      if (c->lang[0] && strncmp(c->lang, "en", 2))
+        w = snprintf(out, n, "https://btttr.cc/poster-q/imdb/poster-default/%s.jpg?lang=%.7s", d.tt, c->lang);
+      else
+        w = snprintf(out, n, "https://btttr.cc/poster-q/imdb/poster-default/%s.jpg", d.tt);
+      break;
     case PP_MODELO: {
       char decoded[PP_MODELO_MAX];
       const char *p = decoded;
@@ -437,6 +445,9 @@ static void prefixo_de(const PosterProvCfg *c) {
       break;
     case PP_RPDB:
       snprintf(prefixo, sizeof prefixo, "https://api.ratingposterdb.com");
+      break;
+    case PP_BETTER:
+      snprintf(prefixo, sizeof prefixo, "https://btttr.cc");
       break;
     case PP_MODELO:
       m = c->modelo;

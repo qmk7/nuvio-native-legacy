@@ -165,6 +165,17 @@ int main(void) {
   assert(!posterprov_montar_url(&c, "tt0111161", 0, "movie", u, sizeof u));   // chave torta
   ok("RPDB: imdb, tmdb, sem chave, chave torta");
 
+  // ---------------------------------------------------------- BetterPosters
+  memset(&c, 0, sizeof c);
+  c.prov = PP_BETTER;
+  assert(posterprov_montar_url(&c, "tt0111161", 0, "movie", u, sizeof u));
+  IGUAL(u, "https://btttr.cc/poster-q/imdb/poster-default/tt0111161.jpg");
+  snprintf(c.lang, sizeof c.lang, "ar");
+  assert(posterprov_montar_url(&c, "tt0903747", 0, "series", u, sizeof u));
+  IGUAL(u, "https://btttr.cc/poster-q/imdb/poster-default/tt0903747.jpg?lang=ar");
+  assert(!posterprov_montar_url(&c, "tmdb:t1399", 0, "series", u, sizeof u));   // IMDb only
+  ok("BetterPosters: imdb, idioma, sem imdb volta ao normal");
+
   // ---------------------------------------------------------- modelo
   memset(&c, 0, sizeof c);
   c.prov = PP_MODELO;

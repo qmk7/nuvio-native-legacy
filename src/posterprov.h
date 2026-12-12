@@ -9,6 +9,9 @@
 //   RPDB            https://api.ratingposterdb.com/<chave>/imdb/poster-default/
 //                   <tt...>.jpg?fallback=true
 //   Modelo proprio  qualquer URL com {imdb} {tmdb} {type} {tipo_tmdb}
+//   BetterPosters   https://btttr.cc/poster-q/imdb/poster-default/<tt...>.jpg
+//                   [?lang=<idioma>]  (genero + nota + selos 4K/DV/Atmos; sem
+//                   chave; o corpo e WebP, que webp.c le)
 //
 // SO CARTAZ RETRATO (2:3) DE CARD: home, biblioteca, busca, colecoes, "Mais
 // como este". Nao entra em destaque nem em fundo deitado — nenhum dos tres
@@ -35,7 +38,8 @@ typedef enum {
   PP_DESLIGADO = 0,     // ordem = a de V_POSTER_PROV em ajustes.c e a gravada
   PP_SPATIAL,
   PP_RPDB,
-  PP_MODELO
+  PP_MODELO,
+  PP_BETTER             // BetterPosters (btttr.cc): no key; IMDb ids only; WebP served as .jpg
 } PosterProv;
 
 #define PP_URL_MAX      NV_ARTE_URL_MAX  // Same limit as catalog posters and texture URLs.
