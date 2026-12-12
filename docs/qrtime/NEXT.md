@@ -5,6 +5,11 @@
 - Alexa / Home Assistant: TV device (play titles, apps, volume, on/off), fixed link ports 8098/18098/28098/38098, profile picker skipped for voice requests, the account's own titles first.
 
 ## Released since (2.1.67 and later)
+- 2.1.97: opens again after LG webOS 43.22.72 (appinfo without nativeLifeCycleInterfaceVersion; SDL_Init hung).
+  Root lost with that update: Homebrew service down; install via webOS Dev Manager; Dev Mode must be extended by hand
+  (TODO: Home Assistant weekly auto-extend with the session token; check cani.rootmy.tv for 43.22.72). TV IP now .36.
+- BetterPosters (btttr.cc) as a poster provider.
+- TODO: Echo music needs public HTTPS for Music Assistant's stream port (free domain + Cloudflare Tunnel) + "music assistant" bridge skill.
 - Music Assistant home "option 3" released; Music IS Music Assistant once connected (all sections from it, Genres/Offline/Queue hidden);
   Magic Remote on its pages; rows glide; home rows load in parallel; a dropped first call is retried; volume keys -> speaker (if webOS hands them over).
 - Arabic titles said in English (casaha_normalizar + q2) released.
