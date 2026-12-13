@@ -12,6 +12,10 @@
   {"extend":true} (at most every 6 days), then back to the previous source. No token: the web GET
   (developer.lge.com/secure/ResetDevModeSession.dev?sessionToken=) answered "success" without resetting the timer
   (webosbrew/dev-manager-desktop#256). Check after the next TV-on: Developer Mode app shows ~999 h left.
+- Alexa device list (2026-12-13): HA sent Alexa 105 endpoints (whole domains). tools/qrtime/alexa/ha/configuration.yaml
+  now lists 22 entities with clean names; owner pastes the alexa: block into HA, Restart, deletes old Alexa devices,
+  Discover. Placeholder names kept on purpose (Dimmer 6/7, Kitchen / Bedroom hallway / Dressing room light 1-3):
+  owner renames them when home.
 - Alexa: "turn off TV" goes through the LG ThinQ device (TV AI overlay). Owner should disable the LG ThinQ skill.
 - Lambda current: 2026-11-29i+ (no SDK, watchdog, budget). Files: tools/qrtime/alexa/ (zip = lambda_function.py only).
 - Pending, owner-picked: Trakt full episode watched sync (history limit 100 today -> sync/watched/shows full);
