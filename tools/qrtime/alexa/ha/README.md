@@ -8,6 +8,7 @@ Copy-paste sources:
 | `rest_command.qrtime` + `wake_on_lan` | `configuration.yaml` (end of file), then Restart | [configuration.yaml](configuration.yaml) |
 | Automation **QR TIME: Alexa** (webhook) | Settings › Automations › ⋮ › Edit in YAML | [automation-qrtime-alexa.yaml](automation-qrtime-alexa.yaml) |
 | Script **qrtime_music** | Settings › Automations › Scripts › ⋮ › Edit in YAML | [script-qrtime-music.yaml](script-qrtime-music.yaml) |
+| Automation **House: switch backlights off** | Settings › Automations › ⋮ › Edit in YAML | [automation-backlight.yaml](automation-backlight.yaml) |
 | Automations **QR TIME: Dev Mode** + **reminder** (keep LG Developer Mode alive, no token) | Settings › Automations › ⋮ › Edit in YAML | [automation-devmode.yaml](automation-devmode.yaml), [automation-devmode-lembrete.yaml](automation-devmode-lembrete.yaml) |
 
 What each piece does:

@@ -1,0 +1,30 @@
+# Switch backlights always off: the Tuya wall switches' indicator light goes off whenever it
+# turns on, or comes back on after a power cut / reconnect, and once a day as a sweep.
+# Dimmer switches have no backlight entity in HA (set those in the Smart Life app).
+alias: "House: switch backlights off"
+description: Keeps the wall switches' indicator lights off.
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: &luzes
+      - light.living_room_living_room_light_backlight
+      - light.dressing_room_dressing_room_backlight
+      - light.kitchen_kitchen_light_backlight
+      - light.alley_bedroom_alley_backlight
+    to: "on"
+    for: { seconds: 3 }
+  - trigger: homeassistant
+    event: start
+  - trigger: time
+    at: "04:13:00"
+actions:
+  - variables:
+      acesas: >-
+        {{ ['light.living_room_living_room_light_backlight', 'light.dressing_room_dressing_room_backlight',
+            'light.kitchen_kitchen_light_backlight', 'light.alley_bedroom_alley_backlight']
+           | select('is_state', 'on') | list }}
+  - condition: template
+    value_template: "{{ acesas | count > 0 }}"
+  - action: light.turn_off
+    continue_on_error: true
+    target: { entity_id: "{{ acesas }}" }
