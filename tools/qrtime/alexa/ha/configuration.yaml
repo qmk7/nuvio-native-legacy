@@ -9,27 +9,61 @@ rest_command:
     payload: "{{ payload }}"
     timeout: 3
 
-# The house for Alexa (through the QR TIME skill's Lambda, HA_TOKEN): what
-# Home Assistant shows Alexa. The TV and the speakers are not here: the skill
-# has them already, and a second "TV" would confuse Alexa.
+# The house for Alexa (through the QR TIME skill's Lambda, HA_TOKEN): only the
+# devices listed here, with the names Alexa shows and you say. Whole domains are
+# NOT used: they sent Alexa ~105 endpoints (switch-panel backlights, AC fault
+# sensors, Echo "Do not disturb", "Favorite current song" buttons...), and Home
+# Assistant's names join device + entity ("Bedroom lamb bedroom lamp").
+# The TV and the speakers are not here: the skill has them already.
+# After a change: Restart, then in the Alexa app delete the old devices and
+# "Discover devices" again.
 alexa:
   smart_home:
     locale: en-US
     filter:
-      include_domains:
-        - light
-        - switch
-        - climate
-        - fan
-        - cover
-        - humidifier
-        - vacuum
-        - water_heater
-        - scene
-        - lock
-        - valve
-        - input_boolean
-        - button
-        - input_button
-        - sensor          # Alexa takes the temperature ones (it has no place for the rest)
-        - binary_sensor   # doors, windows, motion: usable in Alexa routines
+      include_entities:
+        - climate.living_room_living_room_ac
+        - climate.kitchen_kitchen_ac
+        - light.living_room_dimmer_living_room_light_1
+        - light.bedroom_bedroom_light_light_1
+        - light.bedroom_bedroom_lamb_light_1
+        - light.kitchen_kitchen_lamb_light_1
+        - light.alley_main_alley_light_1
+        - light.dimmer_switch_6_light_1
+        - light.dimmer_switch_7_light_1
+        - switch.living_room_light_channel_1_switch
+        - switch.living_room_light_channel_2_switch
+        - switch.living_room_light_channel_3_switch
+        - switch.kitchen_light_channel_1_switch
+        - switch.kitchen_light_channel_2_switch
+        - switch.kitchen_light_channel_3_switch
+        - switch.bedroom_alley_channel_1_switch
+        - switch.bedroom_alley_channel_2_switch
+        - switch.bedroom_alley_channel_3_switch
+        - switch.dressing_room_channel_1_switch
+        - switch.dressing_room_channel_2_switch
+        - switch.dressing_room_channel_3_switch
+        - switch.everywhere_smart_plug_socket
+    entity_config:
+      climate.living_room_living_room_ac: { name: Living room AC }
+      climate.kitchen_kitchen_ac: { name: Kitchen AC }
+      light.living_room_dimmer_living_room_light_1: { name: Living room spotlight }
+      light.bedroom_bedroom_light_light_1: { name: Bedroom light }
+      light.bedroom_bedroom_lamb_light_1: { name: Bedroom lamp }
+      light.kitchen_kitchen_lamb_light_1: { name: Kitchen lamp }
+      light.alley_main_alley_light_1: { name: Main hallway light }
+      light.dimmer_switch_6_light_1: { name: Dimmer 6 }          # TODO owner: which light?
+      light.dimmer_switch_7_light_1: { name: Dimmer 7 }          # TODO owner: which light?
+      switch.living_room_light_channel_1_switch: { name: Living room track one }
+      switch.living_room_light_channel_2_switch: { name: Living room LED }
+      switch.living_room_light_channel_3_switch: { name: Living room track two }
+      switch.kitchen_light_channel_1_switch: { name: Kitchen light 1 }        # TODO owner: names
+      switch.kitchen_light_channel_2_switch: { name: Kitchen light 2 }
+      switch.kitchen_light_channel_3_switch: { name: Kitchen light 3 }
+      switch.bedroom_alley_channel_1_switch: { name: Bedroom hallway light 1 }
+      switch.bedroom_alley_channel_2_switch: { name: Bedroom hallway light 2 }
+      switch.bedroom_alley_channel_3_switch: { name: Bedroom hallway light 3 }
+      switch.dressing_room_channel_1_switch: { name: Dressing room light 1 }
+      switch.dressing_room_channel_2_switch: { name: Dressing room light 2 }
+      switch.dressing_room_channel_3_switch: { name: Dressing room light 3 }
+      switch.everywhere_smart_plug_socket: { name: Smart plug }
