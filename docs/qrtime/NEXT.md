@@ -3,8 +3,10 @@
 ## Handover (2026-12-13) - start here in a new session
 - Home Assistant: a network secret for homeassistant.taileddb07.ts.net (Authorization: Bearer <HA long-lived token>)
   was added to the environment; the new session can call the HA REST API directly. Ask before changing devices.
-- FIRST: TV IP changed to 192.168.100.36 (was .39). Update automation "QR TIME: Alexa" (variables.ip) and script
-  qrtime_aviso (ip) in HA; suggest a DHCP reservation. Check HA logs for rest_command errors.
+- DONE 2026-12-13: TV IP 192.168.100.36 set in HA automation "QR TIME: Alexa" (variables.ip) and script qrtime_aviso (ip);
+  rest_command.qrtime takes the URL from its caller, so configuration.yaml needed no change. Still open: DHCP reservation
+  for the TV on the router (owner); check the webostv "QR TV" entry reconnects at .36 when the TV is on. HA's system log
+  is not readable from the cloud session (REST /api/error_log is 404 on this HA, WebSocket refused by the proxy).
 - Alexa: "turn off TV" goes through the LG ThinQ device (TV AI overlay). Owner should disable the LG ThinQ skill.
 - Lambda current: 2026-11-29i+ (no SDK, watchdog, budget). Files: tools/qrtime/alexa/ (zip = lambda_function.py only).
 - Pending, owner-picked: Trakt full episode watched sync (history limit 100 today -> sync/watched/shows full);
