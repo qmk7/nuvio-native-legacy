@@ -1,0 +1,53 @@
+# Home Assistant's Alexa section for the QR TIME skill, as its own file.
+# In configuration.yaml the whole old alexa: block becomes ONE line:
+#   alexa: !include qrtime_alexa.yaml
+# (Home Assistant downloads this file to /config/qrtime_alexa.yaml with the Downloader integration.)
+smart_home:
+  locale: en-US
+  filter:
+    include_entities:
+      - climate.living_room_living_room_ac
+      - climate.kitchen_kitchen_ac
+      - light.living_room_dimmer_living_room_light_1
+      - light.bedroom_bedroom_light_light_1
+      - light.bedroom_bedroom_lamb_light_1
+      - light.kitchen_kitchen_lamb_light_1
+      - light.alley_main_alley_light_1
+      - light.dimmer_switch_6_light_1
+      - light.dimmer_switch_7_light_1
+      - switch.living_room_light_channel_1_switch
+      - switch.living_room_light_channel_2_switch
+      - switch.living_room_light_channel_3_switch
+      - switch.kitchen_light_channel_1_switch
+      - switch.kitchen_light_channel_2_switch
+      - switch.kitchen_light_channel_3_switch
+      - switch.bedroom_alley_channel_1_switch
+      - switch.bedroom_alley_channel_2_switch
+      - switch.bedroom_alley_channel_3_switch
+      - switch.dressing_room_channel_1_switch
+      - switch.dressing_room_channel_2_switch
+      - switch.dressing_room_channel_3_switch
+      - switch.everywhere_smart_plug_socket
+  entity_config:
+    climate.living_room_living_room_ac: { name: Living room AC }
+    climate.kitchen_kitchen_ac: { name: Kitchen AC }
+    light.living_room_dimmer_living_room_light_1: { name: Living room spotlight }
+    light.bedroom_bedroom_light_light_1: { name: Bedroom light }
+    light.bedroom_bedroom_lamb_light_1: { name: Bedroom lamp }
+    light.kitchen_kitchen_lamb_light_1: { name: Kitchen lamp }
+    light.alley_main_alley_light_1: { name: Main hallway light }
+    light.dimmer_switch_6_light_1: { name: Dimmer 6 }          # TODO owner: which light?
+    light.dimmer_switch_7_light_1: { name: Dimmer 7 }          # TODO owner: which light?
+    switch.living_room_light_channel_1_switch: { name: Living room track one }
+    switch.living_room_light_channel_2_switch: { name: Living room LED }
+    switch.living_room_light_channel_3_switch: { name: Living room track two }
+    switch.kitchen_light_channel_1_switch: { name: Kitchen light 1 }        # TODO owner: names
+    switch.kitchen_light_channel_2_switch: { name: Kitchen light 2 }
+    switch.kitchen_light_channel_3_switch: { name: Kitchen light 3 }
+    switch.bedroom_alley_channel_1_switch: { name: Bedroom hallway light 1 }
+    switch.bedroom_alley_channel_2_switch: { name: Bedroom hallway light 2 }
+    switch.bedroom_alley_channel_3_switch: { name: Bedroom hallway light 3 }
+    switch.dressing_room_channel_1_switch: { name: Dressing room light 1 }
+    switch.dressing_room_channel_2_switch: { name: Dressing room light 2 }
+    switch.dressing_room_channel_3_switch: { name: Dressing room light 3 }
+    switch.everywhere_smart_plug_socket: { name: Smart plug }
