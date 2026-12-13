@@ -7,10 +7,15 @@
   rest_command.qrtime takes the URL from its caller, so configuration.yaml needed no change. Still open: DHCP reservation
   for the TV on the router (owner); check the webostv "QR TV" entry reconnects at .36 when the TV is on. HA's system log
   is not readable from the cloud session (REST /api/error_log is 404 on this HA, WebSocket refused by the proxy).
+- DONE 2026-12-13 (not yet seen working): Dev Mode auto-extend in HA, automations "QR TIME: Dev Mode" + "reminder"
+  (tools/qrtime/alexa/ha/automation-devmode*.yaml). TV on -> webostv.command system.launcher/launch com.palmdts.devmode
+  {"extend":true} (at most every 6 days), then back to the previous source. No token: the web GET
+  (developer.lge.com/secure/ResetDevModeSession.dev?sessionToken=) answered "success" without resetting the timer
+  (webosbrew/dev-manager-desktop#256). Check after the next TV-on: Developer Mode app shows ~999 h left.
 - Alexa: "turn off TV" goes through the LG ThinQ device (TV AI overlay). Owner should disable the LG ThinQ skill.
 - Lambda current: 2026-11-29i+ (no SDK, watchdog, budget). Files: tools/qrtime/alexa/ (zip = lambda_function.py only).
 - Pending, owner-picked: Trakt full episode watched sync (history limit 100 today -> sync/watched/shows full);
-  Dev Mode auto-extend from HA (session token in /var/luna/preferences/devmode_enabled); Echo music (needs free domain
+  Echo music (needs free domain
   + Cloudflare Tunnel; owner started DigitalPlat FreeDomain, Cloudflare "Free" plan step); remaining voice/house ideas below.
 - In-app updater still works after the LG update (owner confirmed 2.1.100 installed from the app).
 

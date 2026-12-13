@@ -1,0 +1,21 @@
+# QR TIME: Dev Mode reminder — the session lasts 1000 h (~41 days). If "QR TIME: Dev Mode"
+# has not run for 30 days (TV not turned on), a phone notice says to turn the TV on once.
+alias: "QR TIME: Dev Mode reminder"
+description: Phone notice when Dev Mode was not extended for 30 days.
+mode: single
+triggers:
+  - trigger: time
+    at: "13:07:00"
+conditions:
+  - condition: template
+    value_template: >-
+      {% set t = state_attr('automation.qr_time_dev_mode', 'last_triggered') %}
+      {{ t is not none and now() - t > timedelta(days=30) }}
+actions:
+  - action: notify.mobile_app_qmks_iphone
+    data:
+      title: QR TIME
+      message: >-
+        Developer Mode was last extended
+        {{ (now() - state_attr('automation.qr_time_dev_mode', 'last_triggered')).days }} days ago.
+        Turn the TV on for a minute so Home Assistant extends it (it expires after ~41 days and removes QR TIME).

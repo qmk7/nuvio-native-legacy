@@ -1,0 +1,39 @@
+# QR TIME: Dev Mode — keeps LG Developer Mode alive (1000 h session) so the app is not removed.
+# Since webOS 43.22.72 there is no root, so QR TIME stays installed only while Dev Mode lives.
+# When the TV comes on (at most once every 6 days) it launches LG's Developer Mode app with
+# {"extend": true}, which resets the session timer (same as its "Extend" button), then goes
+# back to what was on screen. No session token needed. Settings › Automations › ⋮ › Edit in YAML.
+alias: "QR TIME: Dev Mode"
+description: Extends LG Developer Mode when the TV comes on, at most every 6 days.
+triggers:
+  - trigger: state
+    entity_id: media_player.living_room_qr_tv
+    from: ["off", "unavailable"]
+    to: "on"
+    for: { seconds: 20 }
+conditions:
+  - condition: template
+    value_template: >-
+      {{ this.attributes.last_triggered is none
+         or now() - this.attributes.last_triggered > timedelta(days=6) }}
+actions:
+  - variables:
+      tv: media_player.living_room_qr_tv
+      antes: "{{ state_attr('media_player.living_room_qr_tv', 'source') or '' }}"
+  - action: webostv.command
+    data:
+      entity_id: "{{ tv }}"
+      command: system.launcher/launch
+      payload:
+        id: com.palmdts.devmode
+        params: { extend: true }
+  - delay: { seconds: 8 }
+  - if:
+      - condition: template
+        value_template: "{{ antes not in ['', 'Developer Mode'] }}"
+    then:
+      - action: media_player.select_source
+        continue_on_error: true
+        target: { entity_id: "{{ tv }}" }
+        data: { source: "{{ antes }}" }
+mode: single
