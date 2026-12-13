@@ -7,8 +7,7 @@
   qrtime_aviso (ip) in HA; suggest a DHCP reservation. Check HA logs for rest_command errors.
 - Alexa: "turn off TV" goes through the LG ThinQ device (TV AI overlay). Owner should disable the LG ThinQ skill.
 - Lambda current: 2026-11-29i+ (no SDK, watchdog, budget). Files: tools/qrtime/alexa/ (zip = lambda_function.py only).
-- Pending, owner-picked: Trakt full episode watched sync (history limit 100 today -> sync/watched/shows full);
-  Dev Mode auto-extend from HA (session token in /var/luna/preferences/devmode_enabled); Echo music (needs free domain
+- Pending, owner-picked: Dev Mode auto-extend from HA (session token in /var/luna/preferences/devmode_enabled); Echo music (needs free domain
   + Cloudflare Tunnel; owner started DigitalPlat FreeDomain, Cloudflare "Free" plan step); remaining voice/house ideas below.
 - In-app updater still works after the LG update (owner confirmed 2.1.100 installed from the app).
 
@@ -37,6 +36,17 @@
   "what happened in the series" recap, "who is this actor", next-episode reminder, trailer.
 - Alexa side (Lambda zip, not in the IPK): Home Assistant devices join the QR TIME skill (HA_TOKEN), QR Music plays
   films/series ("on TV" or Claude's reading), HA automation wakes an "unavailable" TV. LG's Alexa device renamed by the owner.
+
+## Built, NOT released (2026-12-13, waiting for the owner's [ipk])
+- Rows: "Selecionar várias" in Settings > Home rows (Na Home): OK marks rows, → opens the panel (card, size,
+  "Aplicar às marcadas"), one write for all (fil_definir_estilo_varias). Ported from Nuviofy (GPL-3.0).
+- Explore opens on Discover (src/scoutpag.inc + src/scout.inc, from Nuviofy): one title at a time, Not for me /
+  Seen (asks how far + liked) / Maybe later / Details / To watch; the card flies; mood chips = the climates;
+  Down = undo; Magic Remote points at the buttons. Picks come from the profile's answers + what it watched (TMDB
+  recommendations). NOT ported: the trailer playing behind the card (needs Nuviofy's video-plane hooks in app.c).
+  The phone layout keeps the old mood grid. Screens: tests/explorar_shot.c (1-descobrir .. 5-clima).
+- Trakt: every watched episode (/sync/history/episodes, all pages, own thread) goes into the episode map at start;
+  later only when last_activities changes, and only the new plays. vistoep now has a hash index and VE_MAX 40000.
 
 ## Built, NOT released (waiting for the owner)
 - Music Assistant home "option 3": now-playing card (cover, progress, controls, speaker) + rows of covers (recent, playlists, artists, albums, "See all"). Commit "design(music): Music Assistant home as option 3". Release = a commit with [ipk].

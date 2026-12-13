@@ -1879,6 +1879,12 @@ int mapa_obra_do_catalogo(int indice, MapaObra *o) {
   return 1;
 }
 
+// Casa (2026-12-12): the same from an item that is not in the catalog (titles brought by the Discover page).
+void mapa_obra_do_item(const CatItem *ci, MapaObra *o) {
+  obraDoItem(ci, -1, o);
+  o->tmdb = ci->tmdb;
+}
+
 static int candDoItem(const CatItem *ci, int indice, MapaVizCand *c) {
   static MapaSemente tmp;        // so para generosLocais; fio principal
   int i;

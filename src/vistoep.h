@@ -49,6 +49,10 @@ int  vistoep_conhecido(const char *imdb);
 // nao so 1. Devolve quantos episodios entraram, ou -1 em corpo invalido.
 int  vistoep_ler_progresso(const char *imdb, const char *json);
 
+// QR TIME: changes every time the whole map is forgotten (vistoep_esquecer): whoever filled it in bulk
+// (trakt.c, every watched episode) knows it has to fill it again.
+unsigned vistoep_geracao(void);
+
 // Um episodio, para os lotes dos gestos da tela.
 typedef struct { short temporada, episodio; } VistoPar;
 
@@ -130,9 +134,12 @@ int  vistoep_ate_aqui(const char *imdb, int temporada, int episodio,
 int  vistoep_temporada(const char *imdb, int temporada, VistoPar *saida, int max);
 
 enum { VE_LOTE_TEMPORADA = 0, VE_LOTE_ATE, VE_LOTE_DAQUI };
-// ponytail: mapa inteiro + CAT_EP_MAX (1200); acompanhar se o catalogo crescer.
-#define VE_MAX 8000
-#define VE_LOTE_MAX (VE_MAX + 1200)
+// QR TIME (2026-12-13): 40000 (was 8000): the map now also holds every episode of the Trakt history (trakt.c),
+// and with a full map the page of a series could not add its own. 40000 x 24 bytes = 960 KB at most.
+#define VE_MAX 40000
+// The batch of ONE gesture is one series: its map entries plus CAT_EP_MAX (1200). It stays at the old size,
+// decoupled from VE_MAX, because episodios.c keeps batches of it on the stack.
+#define VE_LOTE_MAX (8000 + 1200)
 // O LOTE DE UM GESTO (temporada, ate aqui ou daqui em diante INCLUSIVO), do
 // MAPA e do CATALOGO juntos, sem repetir. O mapa sozinho so enumera a serie
 // quando o Trakt respondeu; sem Trakt ele so tem o que ja foi visto, e a

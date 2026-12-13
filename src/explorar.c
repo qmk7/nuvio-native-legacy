@@ -40,6 +40,8 @@
 #include "idiomacod.h"
 #include "layout.h"
 #include "focoprof.h"
+#include "artehero.h"
+#include "sinopse.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -213,9 +215,20 @@ static GfxRect crescer(GfxRect r, float s) {
   return (GfxRect){ r.x - r.w * s * 0.5f, r.y - r.h * s * 0.5f, r.w * (1.0f + s), r.h * (1.0f + s) };
 }
 
+// Casa (2026-12-12, from Nuviofy): some catalogs send a wide image as the poster, and the upright card showed a
+// slice of it; the real poster takes its place (the same rule as the home).
+static const char *posterEmPe(const MapaObra *o, const char *url) {
+  static CatItem t;
+  if (!url || !url[0] || strncmp(o->imdb, "tt", 2)) return url;
+  snprintf(t.imdb, sizeof t.imdb, "%s", o->imdb);
+  snprintf(t.tipo, sizeof t.tipo, "%s", o->tipo);
+  t.tmdb = o->tmdb;
+  return artehero_poster_vertical(&t, url, tex_aspecto(url));
+}
+
 // Cartaz com esqueleto enquanto a arte nao chega; `f` e o foco (0..1).
 static void cartaz(const MapaObra *obra, GfxRect r, float f, float a) {
-  const char *url = posterprov_card(obra->imdb, obra->tmdb, obra->tipo, obra->poster);
+  const char *url = posterEmPe(obra, posterprov_card(obra->imdb, obra->tmdb, obra->tipo, obra->poster));
   float largura=EX_TEX_LARG;
 #ifdef NV_TOUCH_UI
   if(telefoneui_ativo())largura=fmaxf(largura,r.w*gfx_escala());
@@ -558,6 +571,18 @@ static void eventoViz(SDL_Keycode k) {
   abrindo = 0;
 }
 
+static void scoutpag_evento(SDL_Keycode k);   // scoutpag.inc
+static int scoutpag_voltar(void);             // 1 = Back only closed the question
+
+// QR TIME (2026-12-13): Discover, one title at a time (Nuviofy's page), is the entrance of Explore on the TV. The phone
+// layout keeps the grid of moods: the page is drawn for a remote.
+static int exDescobrir(void) {
+#ifdef NV_TOUCH_UI
+  if (telefoneui_ativo()) return 0;
+#endif
+  return 1;
+}
+
 void explorar_evento(const SDL_Event *e) {
   pediuRelogio = 0;
   if (!e || e->type != SDL_KEYDOWN) return;
@@ -589,6 +614,15 @@ void explorar_evento(const SDL_Event *e) {
 #endif
   SDL_Keycode k;
   k = e->key.keysym.sym;
+  if (exDescobrir() && modo == MODO_CLIMAS) {
+    if (k == SDLK_ESCAPE || k == SDLK_AC_BACK || k == SDLK_BACKSPACE || k == SDLK_DELETE) {
+      if (!e->key.repeat && !scoutpag_voltar()) sair = 1;
+      return;
+    }
+    if (ehOk(k) && e->key.repeat) return;
+    scoutpag_evento(k);
+    return;
+  }
   if (k == SDLK_ESCAPE || k == SDLK_AC_BACK || k == SDLK_BACKSPACE || k == SDLK_DELETE) {
     if (e->key.repeat) return;
     if (modo == MODO_VIZ) subir();
@@ -1423,6 +1457,8 @@ static void desenharViz(void) {
                                 : "OK   Descer pela toca   ·   Voltar   Sair da toca"));
 }
 
+#include "scoutpag.inc"
+
 // --- ciclo ------------------------------------------------------------------------
 
 void explorar_iniciar(void) {
@@ -1442,6 +1478,7 @@ void explorar_iniciar(void) {
   trocarModo(MODO_CLIMAS);
   mapa_climas_pedir();
   mapa_climas_copiar(&climas, &climasRev);
+  if (exDescobrir()) scoutpag_iniciar();
 }
 
 void explorar_abrir_titulo(const MapaObra *o) {
@@ -1460,8 +1497,10 @@ void explorar_encerrar(void) {
 
 void explorar_atualizar(float dt, Uint32 agora) {
   int reduzida = ajustes_animacoes_reduzidas();
+  int climasMudou;
   (void)agora;
-  if (mapa_climas_copiar(&climas, &climasRev)) {
+  climasMudou = mapa_climas_copiar(&climas, &climasRev);
+  if (climasMudou) {
 #ifdef NV_TOUCH_UI
     if(telefoneui_ativo() && modo!=MODO_VIZ)
       ponteiro_cancelar_alvo(modo==MODO_CLIMAS ? ponteiroClimas : ponteiroClima);
@@ -1481,6 +1520,7 @@ void explorar_atualizar(float dt, Uint32 agora) {
   if (reduzida) entrada = 10.0f;
   focoT = reduzida ? 1.0f : anim_mola(focoT, 1.0f, dt, 14.0f);
   if (abrindo && !desc_titulo_buscando()) abrindo = 0;
+  if (exDescobrir() && modo == MODO_CLIMAS) scoutpag_atualizar(dt, climasMudou);
   // Rolagem das fileiras do clima: o cartaz em foco sempre inteiro na tela.
   if (modo == MODO_CLIMA) {
     int k;
@@ -1511,6 +1551,7 @@ void explorar_desenhar(Uint32 agora) {
   for (int i = 0; i < MAPA_VIZ_GRUPOS; i++) toqueVz[i].offset = NULL;
 #endif
   (void)agora;
+  if (exDescobrir() && modo == MODO_CLIMAS) { scoutpag_desenhar(); return; }
   desenharFundo();
   if (modo == MODO_CLIMAS) desenharClimas();
   else if (modo == MODO_CLIMA) desenharClima();

@@ -423,6 +423,37 @@ static void confirmarNota(int nota) {
 static void responder(const char *imdb, int v, int nota);
 void reacao_responder(const char *imdb, int v) { responder(imdb, v, reacao_nota_trakt(v)); }
 
+static Reacao *linhaCom(const char *imdb, const char *tipo, const char *titulo) {
+  Reacao *r = linhaDe(imdb);
+  if (tipo && tipo[0]) snprintf(r->midia, sizeof r->midia, "%s", tipo);
+  if (titulo && titulo[0] && !r->titulo[0]) { snprintf(r->titulo, sizeof r->titulo, "%s", titulo); semTab(r->titulo); }
+  return r;
+}
+
+void reacao_responder_tipo(const char *imdb, const char *tipo, const char *titulo, int v) {
+  if (!imdb || !imdb[0] || v < -1 || v > 1) return;
+  linhaCom(imdb, tipo, titulo);
+  responder(imdb, v, reacao_nota_trakt(v));
+}
+
+void reacao_recusar(const char *imdb, const char *tipo, const char *titulo) {
+  Reacao *r;
+  if (!imdb || !imdb[0]) return;
+  r = linhaCom(imdb, tipo, titulo);
+  r->estado = REACAO_NAO;
+  r->quando = (long long)time(NULL);
+  gravar();
+}
+
+void reacao_esquecer(const char *imdb, const char *tipo, int contas) {
+  Reacao *r = achar(imdb);
+  if (r) { r->estado = REACAO_NENHUMA; gravar(); }
+  if (!contas) return;
+  if (reacao_nota(imdb) > 0) salvarNota(imdb, 0);
+  if (trakt_ativo()) trakt_avaliar(imdb, tipo, 0);
+  if (simkl_ativo()) simkl_avaliar(imdb, tipo, 0);
+}
+
 // Nota de 1 a 10 (meia estrela); grava, manda ao Trakt/Simkl e vale como a
 // reacao do titulo. Episode scores also go to Trakt.
 void reacao_nota_definir(const char *imdb, int nota) {

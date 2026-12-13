@@ -111,6 +111,33 @@ const char *artehero_url_metahub_fundo(const CatItem *item) {
   return falhou(buf) ? NULL : fixar(buf, buf);
 }
 
+// Casa (05/12/2026, from Nuviofy): the title's standard portrait poster, for when the catalog sends a wide image.
+static const char *artehero_url_metahub_poster(const CatItem *item) {
+  char id[32], buf[256];
+  if (!idLimpoOk(item, id, sizeof id)) return NULL;
+  snprintf(buf, sizeof buf, "https://images.metahub.space/poster/medium/%s/img", id);
+  return falhou(buf) ? NULL : fixar(buf, buf);
+}
+
+// Casa (07/12/2026): the portrait-card rule shared by home and search. `p` is the url the card would use and `aspecto` its decoded
+// width/height (tex_aspecto, 0 while unknown). A wide image in a portrait card (the Top X catalog sends them with the rank printed
+// on) is swapped for the title's real poster. The choice is remembered per url: if the cache drops the wide image, its aspect goes
+// back to 0 and without this memory the printed number would come back.
+const char *artehero_poster_vertical(const CatItem *item, const char *p, float aspecto) {
+  static unsigned int larghe[256];
+  unsigned int h = 2166136261u;
+  const char *q;
+  if (!item || !p || !p[0]) return p;
+  for (q = p; *q; q++) h = (h ^ (unsigned char)*q) * 16777619u;
+  if (!h) h = 1;
+  if (larghe[h & 255] != h) {
+    if (aspecto <= 1.0f) return p;
+    larghe[h & 255] = h;
+  }
+  { const char *m = artehero_url_metahub_poster(item);
+    return m ? m : p; }
+}
+
 const char *artehero_url_card(const CatItem *item) {
   if (!item) return NULL;
   if (item->backdrop[0]) return item->backdrop;

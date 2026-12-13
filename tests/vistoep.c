@@ -69,11 +69,12 @@ static void loteSoContaMudancasEfetivas(void) {
   assert(vistoep_lote("tt1", 1, 1, 1, pares, 4, 0, 0, saida, -1) == 0);
   // Depois do teto uma tentativa recusada nao pode anunciar mudanca ou
   // disparar um envio ao servidor como se o estado local tivesse mudado.
-  for (i = 2; i <= 8000; i++) vistoep_definir("tt1", 1, i, 1);
-  assert(vistoep_n() == 8000);
-  pares[0].episodio = 8001;
+  for (i = 2; i <= VE_MAX; i++) vistoep_definir(i <= 30000 ? "tt1" : "tt2", i <= 30000 ? 1 : 2, i <= 30000 ? i : i - 30000, 1);
+  assert(vistoep_n() == VE_MAX);
+  assert(vistoep_estado("tt1", 1, 7777) == 1 && vistoep_estado("tt2", 2, VE_MAX - 30000) == 1);   // the index finds them
+  pares[0].episodio = 30001;
   assert(vistoep_marcar_lote("tt1", pares, 1, 1) == 0);
-  assert(vistoep_estado("tt1", 1, 8001) == -1);
+  assert(vistoep_estado("tt1", 1, 30001) == -1);
   vistoep_esquecer();
   puts("ok  lote so conta entradas validas aceitas e respeita o teto do mapa");
 }

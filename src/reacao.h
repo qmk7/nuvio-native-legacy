@@ -62,6 +62,14 @@ int  reacao_estado(const char *imdb);
 // de uma linha ja guardada.
 void reacao_responder(const char *imdb, int reacao);
 
+// Casa (2026-12-12): the same for a title that may not be in the catalog: type and name come from the
+// caller (the catalog would answer "movie" for an unknown series, and Trakt would file the note wrongly).
+void reacao_responder_tipo(const char *imdb, const char *tipo, const char *titulo, int reacao);
+// "Not for me" about a title she has NOT seen: kept on this TV only. A 3/10 on Trakt or Simkl for
+// something never watched would be a false rating.
+void reacao_recusar(const char *imdb, const char *tipo, const char *titulo);
+// Undo of the two above; `contas` = also take the rating back from Trakt/Simkl.
+void reacao_esquecer(const char *imdb, const char *tipo, int contas);
 // Nota em meia estrela, 1 a 10 (0 = sem nota). `imdb` do titulo ou "tt:S:E".
 int  reacao_nota(const char *imdb);
 unsigned reacao_tags(const char *id);

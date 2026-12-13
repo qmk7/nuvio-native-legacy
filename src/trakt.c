@@ -1728,6 +1728,135 @@ static void carregarFilmesVistos(const char *const *cab, HistoricoPedido pedido)
   free(v.ids);
 }
 
+// QR TIME (2026-12-13): EVERY WATCHED EPISODE, NOT ONLY THE LAST 100 PLAYS (owner's request).
+//
+// The episode map (vistoep.h) only learned a series when its page was opened (extras.c, /progress/watched):
+// the cards, "next episode" and the voice requests knew nothing of what was watched on the Trakt app, or long
+// ago, until then. /sync/history/episodes, page by page, gives every play with the show's IMDb id, the
+// season, the number and when; each one goes through the door of the sources (vistoep_fonte_se_sessao), so an
+// unmark made on this TV still wins over an older play. /sync/watched/shows is not used: measured on the TV it
+// came without "seasons" (see the note in trakt_continuar).
+//
+// COST. The first read of a session takes every page (250 plays each) on its own detached thread: Continue
+// watching never waits for it. After that, only when /sync/last_activities says the episodes changed, and then
+// only the plays since the newest one already read (start_at, two days of margin).
+static pthread_mutex_t epsTrava = PTHREAD_MUTEX_INITIALIZER;
+static int epsRodando;
+static char epsAtiv[40];            // episodes.watched_at of the last complete read
+static uint64_t epsSessao;          // the profile session that read it
+static unsigned long long epsCred;  // and the credential
+static long long epsAteMs;          // the newest play applied
+static unsigned epsGeracao;         // vistoep_geracao of that read: a forgotten map is read in full again
+
+#define EPS_PAGINAS_MAX 400         // 100 000 plays
+
+static void *fioEpisodiosVistos(void *u) {
+  HistoricoPedido *pd = (HistoricoPedido *)u;
+  const char *cab[4];
+  char aut[200], chave[140], ativ[40] = "", desde[48] = "", url[256], *corpo, *anterior = NULL;
+  long long ateMs = 0, base = 0;
+  int pagina = 1, ok = 0, plays = 0, marcados = 0, delta = 0;
+  unsigned geracao;
+  VistoFonte fonte;
+  memset(&fonte, 0, sizeof fonte);
+  if (!cabecalhosCongelados(*pd, cab, aut, sizeof aut, chave, sizeof chave)) goto fim;
+  corpo = provedorBaixar("https://api.trakt.tv/sync/last_activities", 15, cab);
+  if (corpo) {
+    const char *m = strstr(corpo, "\"episodes\"");
+    const char *o = m ? strchr(m, '{') : NULL;
+    if (o) js_texto(o, js_fim(o), "watched_at", ativ, sizeof ativ);
+    free(corpo);
+  }
+  pthread_mutex_lock(&epsTrava);
+  geracao = vistoep_geracao();
+  if (epsSessao == pd->sessao && epsCred == pd->credencial && epsGeracao == geracao) {
+    if (ativ[0] && !strcmp(ativ, epsAtiv)) { pthread_mutex_unlock(&epsTrava); goto fim; }
+    if (epsAteMs > 0) { base = epsAteMs; delta = 1; }
+  }
+  pthread_mutex_unlock(&epsTrava);
+  if (delta) {
+    time_t t = (time_t)(base / 1000) - 2 * 86400;
+    struct tm g;
+    gmtime_r(&t, &g);
+    strftime(desde, sizeof desde, "&start_at=%Y-%m-%dT%H:%M:%S.000Z", &g);
+  }
+  for (; pagina <= EPS_PAGINAS_MAX; pagina++) {
+    const char *p;
+    int st = 0, objetos = 0;
+    if (!historicoPedidoAtual(*pd)) break;
+    snprintf(url, sizeof url, "https://api.trakt.tv/sync/history/episodes?page=%d&limit=250%s", pagina, desde);
+    corpo = provedorBaixarSt(url, 25, cab, &st);
+    if (!corpo || st != 200 || (anterior && !strcmp(anterior, corpo))) { free(corpo); break; }
+    free(anterior); anterior = corpo;
+    p = filmesPula(corpo);
+    if (*p != '[') break;
+    p = filmesPula(p + 1);
+    while (*p == '{') {
+      const char *f = filmesObjetoFim(p), *ep, *sh;
+      if (!f) break;
+      objetos++;
+      ep = strstr(p, "\"episode\"");
+      sh = strstr(p, "\"show\"");
+      if (ep && ep < f && sh && sh < f) {
+        char id[24] = "", quando[40] = "";
+        const char *fe = js_fim(strchr(ep, '{')), *fs = js_fim(strchr(sh, '{'));
+        int t = (int)js_num(ep, fe, "season", -1), e = (int)js_num(ep, fe, "number", 0);
+        js_texto(sh, fs, "imdb", id, sizeof id);
+        js_texto(p, f, "watched_at", quando, sizeof quando);
+        if (!strncmp(id, "tt", 2) && t >= 0 && e > 0) {
+          long long ms = quando[0] ? js_ms_iso(quando) : 0;
+          plays++;
+          if (ms > ateMs) ateMs = ms;
+          if (vistoep_fonte_se_sessao(id, t, e, 1, ms, &fonte, pd->sessao)) marcados++;
+        }
+      }
+      p = filmesPula(f);
+      if (*p == ']') break;
+      if (*p != ',') break;
+      p = filmesPula(p + 1);
+      if (*p != '{') break;
+    }
+    if (*p != ']' || *filmesPula(p + 1)) break;
+    if (!objetos) { ok = 1; break; }
+  }
+  free(anterior);
+  if (ok && historicoPedidoAtual(*pd) && vistoep_geracao() == geracao) {
+    pthread_mutex_lock(&epsTrava);
+    epsGeracao = geracao;
+    snprintf(epsAtiv, sizeof epsAtiv, "%s", ativ);
+    epsSessao = pd->sessao; epsCred = pd->credencial;
+    if (ateMs > epsAteMs || !delta) epsAteMs = ateMs > base ? ateMs : base;
+    pthread_mutex_unlock(&epsTrava);
+  }
+  printf("[trakt] episodios vistos (%s): %d reproducao(oes), %d no mapa, %d barrado(s), %d pagina(s)%s\n",
+         delta ? "novos" : "todos", plays, marcados, fonte.bloqueados, pagina, ok ? "" : "; incompleto, tenta de novo");
+  fflush(stdout);
+fim:
+  pthread_mutex_lock(&epsTrava);
+  epsRodando = 0;
+  pthread_mutex_unlock(&epsTrava);
+  free(pd);
+  return NULL;
+}
+
+static void episodiosVistosLargar(HistoricoPedido pedido) {
+  HistoricoPedido *pd;
+  pthread_t f;
+  if (!pedido.aut[0]) return;
+  pthread_mutex_lock(&epsTrava);
+  if (epsRodando) { pthread_mutex_unlock(&epsTrava); return; }
+  epsRodando = 1;
+  pthread_mutex_unlock(&epsTrava);
+  pd = (HistoricoPedido *)malloc(sizeof *pd);
+  if (pd) *pd = pedido;
+  if (!pd || pthread_create(&f, NULL, fioEpisodiosVistos, pd) != 0) {
+    free(pd);
+    pthread_mutex_lock(&epsTrava); epsRodando = 0; pthread_mutex_unlock(&epsTrava);
+    return;
+  }
+  pthread_detach(f);
+}
+
 static _Atomic int continuarFalhou;
 int trakt_continuar_falhou(void) { return continuarFalhou; }
 
@@ -1814,6 +1943,7 @@ int trakt_continuar(CatItem *saida, int max) {
   pthread_t fioHist, fioFilmes;
   int hist = pthread_create(&fioHist, NULL, fioHistorico, &ph) == 0;
   int filmes = pthread_create(&fioFilmes, NULL, fioFilmesVistos, &ph) == 0;
+  episodiosVistosLargar(pedido);   // QR TIME: every watched episode, on its own thread (see above)
   corpo = provedorBaixar("https://api.trakt.tv/sync/playback?extended=full", 25, cab);
   if (!corpo) {
     if (hist) pthread_join(fioHist, NULL);

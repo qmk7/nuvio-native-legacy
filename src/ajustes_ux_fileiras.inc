@@ -149,6 +149,7 @@ static void ajCelula(float x, float yc, float w, const char *t, float al, int fo
 #define AJF_PAINEL_W 560.0f
 
 static void ajFilPainel(GfxRect pr, int n, int lim);
+static void ajFilSelPainel(GfxRect pr);
 typedef struct { GfxRect ilha, painel; float cx, cw, estado, card, tamanho; } AjFilMedidas;
 static AjFilMedidas ajFilMedir(void) {
   AjFilMedidas m;
@@ -274,15 +275,27 @@ static void desenhaFileiras(void) {
     else { ajNeutro((GfxRect){ bx, by, 56, 56 }, 28, 0.08f, AJ_CHIP_SOL, 1); ajIcone("aj_rotate-cw", bx + 17, by + 17, 22, 0.85f); }
     }
     if (filAba == 1) {
-      const char *r = filForaAgrupada ? (ajRetrato() ? "Addon" : "Por addon") : (ajRetrato() ? "A–Z" : "Alfabética");
+      const char *r0 = ajRetrato() ? "Addon" : "Por addon", *r1 = ajRetrato() ? "A–Z" : "Alfabética";
+      const char *r = filForaAgrupada ? r0 : r1;
       TxtLinha t = fAgrupar ? ajTxtT(TXT_AJ_SEG, r) : ajTxt(TXT_AJ_SEG, r);
-      float w = 22 + 20 + 10 + t.w + 22;
+      // Casa (2026-12-12): as wide as the longer of its two labels, so the button does not change size when pressed.
+      float w = 22 + 20 + 10 + fmaxf(txt_largura(TXT_AJ_SEG, i18n(r0)), txt_largura(TXT_AJ_SEG, i18n(r1))) + 22;
       bx -= 10 + w;
 #ifdef NV_TOUCH_UI
       if (layout_modo_mobile()) ponteiro_alvo(bx, by, w, 56, ajFilToqueChip, NULL, 2, 0);
 #endif
       if (fAgrupar) { ajPilulaAcento((GfxRect){ bx, by, w, 56 }, 28, 1); ajIconeT("aj_rows-3", bx + 22, by + 18, 20, 1); }
       else { ajNeutro((GfxRect){ bx, by, w, 56 }, 28, 0.08f, AJ_CHIP_SOL, 1); ajIcone("aj_rows-3", bx + 22, by + 18, 20, 0.85f); }
+      txt_desenhar_alpha(t, bx + 52, by + (56 - t.h) * 0.5f, fAgrupar ? 1.0f : 0.85f);
+    }
+    if (filAba == 0 && !layout_modo_mobile()) {
+      // Casa (2026-12-12): "Selecionar várias", the entrance of the shared style. Same width in both states.
+      const char *r = filSel ? "Encerrar seleção" : "Selecionar várias";
+      TxtLinha t = fAgrupar ? ajTxtT(TXT_AJ_SEG, r) : ajTxt(TXT_AJ_SEG, r);
+      float w = 22 + 20 + 10 + fmaxf(txt_largura(TXT_AJ_SEG, i18n("Selecionar várias")), txt_largura(TXT_AJ_SEG, i18n("Encerrar seleção"))) + 22;
+      bx -= 10 + w;
+      if (fAgrupar) { ajPilulaAcento((GfxRect){ bx, by, w, 56 }, 28, 1); ajIconeT("aj_layers", bx + 22, by + 18, 20, 1); }
+      else { ajNeutro((GfxRect){ bx, by, w, 56 }, 28, filSel ? 0.16f : 0.08f, AJ_CHIP_SOL, 1); ajIcone("aj_layers", bx + 22, by + 18, 20, 0.85f); }
       txt_desenhar_alpha(t, bx + 52, by + (56 - t.h) * 0.5f, fAgrupar ? 1.0f : 0.85f);
     }
     { float w = ajSegLargura(rot, num, 2);
@@ -299,7 +312,7 @@ static void desenhaFileiras(void) {
       }
 #endif
       segL = bx; } }
-  { TxtLinha s = ajTxtC(TXT_AJ_ESTADO, filAba == 0 ? "Vale só nesta TV e neste perfil · não altera a Home dos outros aparelhos"
+  { TxtLinha s = ajTxtC(TXT_AJ_ESTADO, filAba == 0 ? (layout_modo_mobile() ? "Vale só nesta TV e neste perfil · não altera a Home dos outros aparelhos" : "Vale só nesta TV e neste perfil")
                                                    : "OK adiciona: entra na Home se couber, senão entra na fila", ajRetrato() ? cw - 28.0f : segL - hx - 24);
     txt_desenhar_alpha(s, hx, ilha.y + 36 + 22 + 46 + 8 + (ajRetrato() ? 92.0f : 0.0f), 0.55f); }
   topo = ilha.y + 36 + 22 + 46 + 8 + 24 + 22 + (ajRetrato() ? 92.0f : 0.0f);
@@ -404,9 +417,9 @@ static void desenhaFileiras(void) {
 #endif
     if (foco && filPegou) {
       gfx_rect((GfxRect){ ln.x - 16, ln.y + 4, ln.w + 32, ln.h + 50 }, 0, GFX_SOMBRA, 1, 0, 0, 0.5f, 0, 0, 0, 0.55f);
-      ln = (GfxRect){ ln.x - ln.w * 0.005f, ln.y - ln.h * 0.005f, ln.w * 1.01f, ln.h * 1.01f };
+      // Casa (2026-12-12): the row in hand keeps its size; the shadow and the arrows already say it is lifted.
     }
-    if (foco) ajFocoLinha(ln, 22, 1, 1);
+    if (foco && !(filSel && filSelPainel)) ajFocoLinha(ln, 22, 1, 1);
     { float yc = y + rh * 0.5f, x = cx + 18;
       const char *ic;
       if (idx == AJ_FIL_DESTAQUE) {
@@ -422,7 +435,17 @@ static void desenhaFileiras(void) {
         y += rh + 4;
         continue;
       }
-      if (filAba == 0) {
+      if (filAba == 0 && filSel) {
+        // Casa (2026-12-12): the order number gives its place to the check box, same width.
+        GfxRect cx2 = { x + 1, yc - 14, 28, 28 };
+        if (filSelAchar(fil_chave(idx)) >= 0) {
+          float ar, ag, ab;
+          ajustes_acento(&ar, &ag, &ab);
+          gfx_cor(cx2, 0.32f, ar, ag, ab, 1);
+          ajIconeT("aj_check", cx2.x + 4, cx2.y + 4, 20, 1);
+        } else ajNeutro(cx2, 9, 0.16f, 0.204f, 0.212f, 0.243f, 1);
+        x += 30 + 6;
+      } else if (filAba == 0) {
         char num[8];
         TxtLinha l;
         snprintf(num, sizeof num, "%d", i);
@@ -534,15 +557,86 @@ static void ajFormas(float x, float y, float w, int tipo, int idx) {
   }
 }
 
+// Casa (2026-12-12): the four sample titles on a strip, shared by the row panel and by the several-rows panel.
+static void ajFilAmostra(float x, float y, float w, int idx, int tipo, int tam) {
+  int deit = ajFormaDeitada(tipo) || (tipo == FIL_TIPO_AUTO && fil_linha_origem(idx) != FIL_ORIGEM_CATALOGO), j;
+  float fh = 120, fw = deit ? fh * 16.0f / 9.0f : fh * 2.0f / 3.0f, s = fil_tam_escala(tam);
+  if (tam >= 0) { fh *= s; fw *= s; }
+  if (tipo == FIL_TIPO_DESTAQUE_QUADRADO || tipo == FIL_TIPO_DESTAQUE_QUADRADO_M || tipo == FIL_TIPO_DESTAQUE_QUADRADO_G) fw = fh * 4.0f / 3.0f;
+  ajNeutro((GfxRect){ x, y, w, 178 }, 18, 0.25f, 0.06f, 0.063f, 0.075f, 1);
+  { TxtLinha l = ajTxt(TXT_AJ_MINI14, "Como fica na Home"); txt_desenhar_alpha(l, x + 16, y + 12, 0.7f); }
+  gfx_recorte(x, y, w, 178);
+  for (j = 0; j < 4; j++) {
+    GfxRect r = { x + 16 + j * (fw + 14), y + 42 + (120 - fh), fw, fh };
+    if (j == 0) gfx_rect((GfxRect){ r.x - 10, r.y + 4, r.w + 20, r.h + 26 }, 0, GFX_SOMBRA, 1, 0, 0, 0.5f, 0, 0, 0, 0.5f);
+    ajImgFil(idx, j, deit, r, 10, j ? 0.8f : 1);
+  }
+  gfx_sem_recorte();
+}
+
+// Casa (2026-12-12): the panel while several rows are being chosen. Fixed layout: four lines, then the sample; the values change inside a box of constant
+// width, so nothing moves when the person goes through the shapes.
+static void ajFilSelPainel(GfxRect pr) {
+  static int v[FIL_MAX + 1];
+  static const char *const ROT[FIL_SEL_N] = { "Marcar todas", "Card", "Tamanho", "Aplicar às marcadas" };
+  float x = pr.x + 30, w = pr.w - 60, y = pr.y + 30;
+  int n = filSelIndices(v), k, amostra;
+  char t[80];
+  ajKicker("Um estilo para várias", x, y, 1);
+  snprintf(t, sizeof t, i18n(n == 1 ? "%d fileira marcada" : "%d fileiras marcadas"), n);
+  { TxtLinha l = ajTxtC(TXT_AJ_TIT28, t, w); txt_desenhar(l, x, y + 28); }
+  ajBloco(TXT_AJ_ESTADO, "OK marca as fileiras na lista. Com → você escolhe aqui o card e o tamanho e aplica a todas de uma vez.", x, y + 68, w, 27, 0.62f, 3);
+  y += 68 + 81 + 18;
+  for (k = 0; k < FIL_SEL_N; k++) {
+    GfxRect ln = { x - 10, y, w + 20, 64 };
+    float yc = y + 32;
+    int foco = filSelPainel && !filNaBarra && filSelLinha == k;
+    const char *r = k == FIL_SEL_TODAS && filSelTodasMarcadas() ? "Desmarcar todas" : ROT[k];
+    if (foco) ajFocoLinha(ln, 22, 1, 1);
+    else ajNeutro(ln, 22, 0.04f, 0.129f, 0.133f, 0.153f, 1);
+    if (k == FIL_SEL_CARD || k == FIL_SEL_TAM) {
+      const char *val = k == FIL_SEL_CARD ? filSelTipoRotulo() : filSelTam < 0 ? "Não mudar" : fil_tam_rotulo(filSelTam);
+      float vw = 290, vx = ln.x + ln.w - 16 - vw;
+      TxtLinha l = ajTxtC(TXT_AJ_ITEM, r, vx - ln.x - 28), c = ajTxtC(TXT_AJ_VALOR18, val, vw - 64);
+      txt_desenhar_alpha(l, ln.x + 20, yc - l.h * 0.5f, foco ? 1.0f : 0.86f);
+      txt_desenhar_alpha(c, vx + (vw - c.w) * 0.5f, yc - c.h * 0.5f, foco ? 1.0f : 0.7f);
+      { TxtLinha e = ajTxt(TXT_AJ_ITEM, "‹"), d = ajTxt(TXT_AJ_ITEM, "›");
+        txt_desenhar_alpha(e, vx + 6, yc - e.h * 0.5f, foco ? 0.9f : 0.35f);
+        txt_desenhar_alpha(d, vx + vw - 6 - d.w, yc - d.h * 0.5f, foco ? 0.9f : 0.35f); }
+    } else {
+      int pode = k == FIL_SEL_TODAS || (n > 0 && (filSelTipo >= 0 || filSelTam >= 0));
+      TxtLinha l = ajTxtC(TXT_AJ_ITEM, r, w - 60);
+      txt_desenhar_alpha(l, ln.x + 20, yc - l.h * 0.5f, pode ? (foco ? 1.0f : 0.86f) : 0.4f);
+      if (k == FIL_SEL_APLICAR) ajIcone("aj_check", ln.x + ln.w - 44, yc - 12, 24, pode ? 0.9f : 0.35f);
+    }
+    y += 64 + 8;
+  }
+  y += 16;
+  amostra = n > 0 ? v[0] : filIdx(filFoco);
+  for (k = 0; k < n; k++) if (fil_aceita_tipo(v[k])) { amostra = v[k]; break; }
+  if (amostra >= 0) ajFilAmostra(x, y, w, amostra, filSelTipo >= 0 && fil_aceita_tipo(amostra) ? filSelTipo : fil_linha_tipo(amostra),
+                                 filSelTam >= 0 ? filSelTam : fil_linha_tam(amostra));
+  { AjDica d[4];
+    int nd = 0;
+    if (filNaBarra) { d[nd++] = (AjDica){ "← →", "Mover na barra" }; d[nd++] = (AjDica){ "↓", "Lista" }; d[nd++] = (AjDica){ "Voltar", "Encerrar seleção" }; }
+    else if (!filSelPainel) { d[nd++] = (AjDica){ "OK", "Marcar" }; d[nd++] = (AjDica){ "→", "Estilo" }; d[nd++] = (AjDica){ "Voltar", "Encerrar seleção" }; }
+    else if (filSelLinha == FIL_SEL_CARD || filSelLinha == FIL_SEL_TAM) { d[nd++] = (AjDica){ "← →", "Trocar" }; d[nd++] = (AjDica){ "↓", "Aplicar" }; d[nd++] = (AjDica){ "Voltar", "Lista" }; }
+    else { d[nd++] = (AjDica){ "OK", filSelLinha == FIL_SEL_APLICAR ? "Aplicar" : "Marcar" }; d[nd++] = (AjDica){ "←", "Lista" }; }
+    ajDicasQuebra(d, nd, x - 6, pr.y + pr.h - 30, w + 12, 1); }
+}
+
 static void ajFilPainel(GfxRect pr, int n, int lim) {
   float x = pr.x + 30, w = pr.w - 60, y = pr.y + 30;
   int idx = filFoco < n ? filLista[filFoco] : -1;
   ajNeutro(pr, 28, 0.04f, 0.106f, 0.110f, 0.129f, 1);
+  if (filSel && filAba == 0) { ajFilSelPainel(pr); return; }
   if (filNaBarra) {
-    const char *t = filBarra == 2 ? (filForaAgrupada ? "Por addon" : "Alfabética")
+    const char *t = filBarra == 2 && filAba == 0 ? "Selecionar várias"
+                  : filBarra == 2 ? (filForaAgrupada ? "Por addon" : "Alfabética")
                   : filBarra == 3 ? "Atualizar tudo"
                   : filBarra == 0 ? "Na Home" : "Fora da Home";
-    const char *s = filBarra == 2 ? "OK alterna entre agrupado por addon e lista alfabética."
+    const char *s = filBarra == 2 && filAba == 0 ? "Marque várias fileiras e dê a todas o mesmo card e o mesmo tamanho, de uma vez."
+                  : filBarra == 2 ? "OK alterna entre agrupado por addon e lista alfabética."
                   : filBarra == 3 ? "Sincroniza a conta e refaz a Home agora: addons, coleções e fileiras."
                   : filBarra == 0 ? "As fileiras ligadas, na ordem em que a Home monta. As que passam do limite esperam na fila."
                   : "Tudo o que está desligado, agrupado por addon e em ordem alfabética.";
@@ -556,7 +650,9 @@ static void ajFilPainel(GfxRect pr, int n, int lim) {
     y += 28 + 40 + ajBloco(TXT_AJ_ESTADO, "Automático usa os primeiros títulos do catálogo; o sorteio troca a cada abertura; uma fileira mostra os títulos dela.",
                            x, y + 28 + 40, w, 27, 0.62f, 4) + 22;
     ajNeutro((GfxRect){ x, y, w, 178 }, 18, 0.25f, 0, 0, 0, 1);
-    for (k = 0; k < 2; k++) ajImg(ajArte(AJA_FUNDO, k ? 15 : ajArteFundoN), (GfxRect){ x + 16 + k * 260, y + 24, 250, 140 }, 10, k ? 0.6f : 1);
+    // Casa (2026-12-12): the two pictures take their width from the box; with a fixed 250 the second one stuck out of it on the right.
+    { float iw = (w - 32 - 12) * 0.5f, ih = iw * 9.0f / 16.0f;
+      for (k = 0; k < 2; k++) ajImg(ajArte(AJA_FUNDO, k ? 15 : ajArteFundoN), (GfxRect){ x + 16 + k * (iw + 12), y + (178 - ih) * 0.5f, iw, ih }, 10, k ? 0.6f : 1); }
   } else if (idx >= 0) {
     char k[220], sb[160];
     const char *cont = fil_linha_conteudo(idx);
@@ -594,21 +690,8 @@ static void ajFilPainel(GfxRect pr, int n, int lim) {
       { TxtLinha l = ajTxtC(TXT_AJ_TIT28, t, w); txt_desenhar(l, x, y); y += 40; }
       y += ajBloco(TXT_AJ_ESTADO, frase, x, y, w, 27, 0.62f, 3) + 22;
       // COMO FICA NA HOME: tres titulos da propria fileira na forma escolhida.
-      { int deit = ajFormaDeitada(tipo) || (tipo == FIL_TIPO_AUTO && fil_linha_origem(idx) != FIL_ORIGEM_CATALOGO);
-        float fh = 120, fw = deit ? fh * 16.0f / 9.0f : fh * 2.0f / 3.0f, s = fil_tam_escala(fil_linha_tam(idx));
-        int j;
-        if (filCampo == 3) { fh *= s; fw *= s; }
-        if (tipo == FIL_TIPO_DESTAQUE_QUADRADO || tipo == FIL_TIPO_DESTAQUE_QUADRADO_M || tipo == FIL_TIPO_DESTAQUE_QUADRADO_G) fw = fh * 4.0f / 3.0f;
-        ajNeutro((GfxRect){ x, y, w, 178 }, 18, 0.25f, 0.06f, 0.063f, 0.075f, 1);
-        { TxtLinha l = ajTxt(TXT_AJ_MINI14, "Como fica na Home"); txt_desenhar_alpha(l, x + 16, y + 12, 0.7f); }
-        gfx_recorte(x, y, w, 178);
-        for (j = 0; j < 4; j++) {
-          GfxRect r = { x + 16 + j * (fw + 14), y + 42 + (120 - fh), fw, fh };
-          if (j == 0) gfx_rect((GfxRect){ r.x - 10, r.y + 4, r.w + 20, r.h + 26 }, 0, GFX_SOMBRA, 1, 0, 0, 0.5f, 0, 0, 0, 0.5f);
-          ajImgFil(idx, j, deit, r, 10, j ? 0.8f : 1);
-        }
-        gfx_sem_recorte();
-        y += 178 + 24; }
+      ajFilAmostra(x, y, w, idx, tipo, filCampo == 3 ? fil_linha_tam(idx) : -1);
+      y += 178 + 24;
       ajKickerC("Card · proporções da Home", x, y, 1, w);
       y += 18 + 12;
       ajFormas(x, y, w, tipo, idx);
@@ -632,7 +715,7 @@ static void ajFilPainel(GfxRect pr, int n, int lim) {
     }
     else if (filNaBarra) {
       d[nd++] = (AjDica){ "← →", "Mover na barra" };
-      d[nd++] = (AjDica){ "OK", filBarra <= 1 ? "Abrir a aba" : filBarra == 2 ? "Alternar" : "Atualizar" };
+      d[nd++] = (AjDica){ "OK", filBarra <= 1 ? "Abrir a aba" : filBarra == 2 && filAba == 0 ? "Selecionar" : filBarra == 2 ? "Alternar" : "Atualizar" };
       d[nd++] = (AjDica){ "↓", "Lista" }; d[nd++] = (AjDica){ "Voltar", "Fechar" };
     }
     else if (filAba == 1 && filCampo == FIL_CAMPO_REGUA) { d[nd++] = (AjDica){ "↑ ↓", "Letra" }; d[nd++] = (AjDica){ "←", "Lista" }; d[nd++] = (AjDica){ "Voltar", "Fechar" }; }

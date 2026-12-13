@@ -10068,3 +10068,7 @@ void desc_abrir_sessao(void) {
   cwo_publicar_futuros(NULL, 0);
   cat_definir_tudo(NULL, 0, NULL, 0);
 }
+
+// Casa (2026-12-12, from Nuviofy): Scout, the titles picked from her taste for the Discover page.
+#include <math.h>
+#include "scout.inc"

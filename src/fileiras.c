@@ -1773,6 +1773,29 @@ int fil_definir_tipo(const char *chave, int t) {
   return ok;
 }
 
+int fil_definir_estilo_varias(const int *idx, int n, int t, int tam) {
+  int k, feitas = 0, mudou = 0;
+  if (!idx || n < 1) return 0;
+  pthread_mutex_lock(&trava);
+  garantir();
+  for (k = 0; k < n; k++) {
+    int i = idx[k], vale = 0;
+    if (i < 0 || i >= nLinhas) continue;
+    if (t >= 0 && !formaFixa(linhas[i].chave) && tipoValido(linhas[i].chave, t)) {
+      vale = 1;
+      if (linhas[i].tipo != t) { linhas[i].tipo = t; mudou = 1; }
+    }
+    if (tam >= 0 && tam < FIL_TAM_N) {
+      vale = 1;
+      if (linhas[i].tam != tam) { linhas[i].tam = tam; mudou = 1; }
+    }
+    feitas += vale;
+  }
+  if (mudou) gravar();
+  pthread_mutex_unlock(&trava);
+  return feitas;
+}
+
 void fil_ciclar_tam(int i) {
   pthread_mutex_lock(&trava);
   if (i >= 0 && i < nLinhas) {

@@ -1,3 +1,4 @@
+#include <unistd.h>
 // Captura a tela Explorar 2.0 SEM janela visivel: a janela GL nasce escondida,
 // o desenho vai para um FBO e o quadro sai por glReadPixels, em PNG.
 //
@@ -190,6 +191,8 @@ int main(int argc, char **argv) {
   assert(txt_iniciar("deploy/app", 1));
   tex_iniciar(64);
   gfx_tex_esquecer(0);
+  { char arte[600];   // the icons of the Discover answers (gfx_icone wants an absolute folder)
+    if (getcwd(arte, sizeof arte - 32)) { strcat(arte, "/deploy/app/art"); gfx_icones_dir(arte); } }
   semearCatalogo();
 
   // Os climas saem do catalogo, sem rede: o primeiro (maior afinidade) tem de
@@ -211,30 +214,24 @@ int main(int argc, char **argv) {
     vt_relatar("explore", 0);
     return vtFalhas ? 1 : 0;
   }
-  quadros(90, "1-climas");
+  // QR TIME (2026-12-13): the entrance is Discover, one title at a time (scoutpag.inc). Without a TMDB key
+  // "For you" is the catalog titles not started yet.
+  quadros(90, "1-descobrir");
+  // "Not for me" (first button): the card flies left and the next comes forward.
+  tecla(SDLK_LEFT); tecla(SDLK_LEFT); tecla(SDLK_LEFT);
   tecla(SDLK_RETURN);
-  quadros(70, "2-clima");
-
-  tecla(SDLK_RETURN);
-  quadros(70, "3-vizinhanca");
-  focoPublicado(raiz, sizeof raiz, &grupos);
-  assert(raiz[0] && grupos >= 2);
-
-  // Dois degraus: o primeiro cartaz do primeiro grupo, depois o segundo cartaz.
-  tecla(SDLK_RETURN);
-  quadros(10, NULL);
-  focoPublicado(passo1, sizeof passo1, &grupos);
-  assert(strcmp(passo1, raiz) && grupos >= 1);
+  quadros(9, "2-voo");
+  quadros(60, "3-proximo");
+  // "Seen": the question of a movie (liked / did not like / did not finish).
   tecla(SDLK_RIGHT);
   tecla(SDLK_RETURN);
-  quadros(70, "4-trilha");
-  focoPublicado(passo2, sizeof passo2, &grupos);
-  assert(strcmp(passo2, passo1) && strcmp(passo2, raiz));
-
+  quadros(30, "4-pergunta");
   tecla(SDLK_ESCAPE);
-  quadros(50, "5-subiu");
-  focoPublicado(volta, sizeof volta, &grupos);
-  assert(!strcmp(volta, passo1));
+  // A mood from the chips.
+  tecla(SDLK_UP); tecla(SDLK_RIGHT); tecla(SDLK_RETURN);
+  quadros(70, "5-clima");
+  snprintf(raiz, sizeof raiz, "-"); snprintf(passo1, sizeof passo1, "-"); snprintf(passo2, sizeof passo2, "-");
+  (void)grupos;
 
   // Entrada pelo Detalhe: a toca comeca no titulo da pagina.
   explorar_iniciar();

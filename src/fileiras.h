@@ -458,6 +458,10 @@ const char *fil_linha_tipo_rotulo(int i);
 // tipo nao vale para ela.
 int  fil_definir_tipo(const char *chave, int t);
 void fil_ciclar_tam(int i);
+// Casa (2026-12-12): one style for several rows at once ("select several and give them all the same style"). Saves the shape `t` and the size `tam` in
+// every line of `idx` with ONE write; -1 in either leaves that field alone, and a row with a fixed shape only takes the size. Returns how many rows changed
+// or already had it.
+int  fil_definir_estilo_varias(const int *idx, int n, int t, int tam);
 // Troca a linha com a vizinha e devolve o novo indice dela (o mesmo, se nao deu
 // para mover). E o gesto de "pegar e mover" da tela de reordenar.
 // Alinha a lista de Ajustes com a ordem que a home desenha. Sem ordem local

@@ -1,4 +1,5 @@
 #include "arteurl.h"
+#include "catalogo.h"
 // MAPA DO GOSTO: o que a pessoa viu, cruzado pelo que as historias tem em
 // comum. E a camada de DADOS da tela Explorar (explorar.c so desenha).
 //
@@ -183,6 +184,7 @@ void mapa_vizinhos_pedir(const MapaObra *foco, long pessoaPref, const char *tema
 int  mapa_vizinhos_copiar(MapaVizinhos *dst, unsigned *revisao);
 // O titulo `indice` do catalogo como MapaObra (entrada pelo Detalhe). 1 = ok.
 int  mapa_obra_do_catalogo(int indice, MapaObra *o);
+void mapa_obra_do_item(const CatItem *ci, MapaObra *o);
 
 // ---------------------------------------------------------------------------
 // CLIMAS (Explorar 2.0, o portal de entrada). Uma tabela EDITORIAL: cada clima

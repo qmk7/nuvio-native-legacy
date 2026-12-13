@@ -46,8 +46,44 @@ static void base(const char *origem, char *dst, size_t tam) {
   dst[k] = 0;
 }
 
+// QR TIME (2026-12-13): AN INDEX. Every watched episode of the Trakt history now comes in at once (trakt.c), tens
+// of thousands of entries: the linear scan made each new one cost the whole map. Open addressing on
+// (id, season, episode), slots hold index + 1; the map only grows or is forgotten whole, so nothing is removed.
+static int *indice;
+static unsigned indiceCap;   // power of two; 0 = none yet (the scan answers)
+static unsigned hashDe(const char *id, int t, int e) {
+  unsigned h = 2166136261u;
+  while (*id) h = (h ^ (unsigned char)*id++) * 16777619u;
+  h = (h ^ (unsigned)t) * 16777619u;
+  return (h ^ (unsigned)e) * 16777619u;
+}
+static void indicePor(int i) {
+  unsigned k = hashDe(mapa[i].id, mapa[i].temp, mapa[i].ep) & (indiceCap - 1);
+  while (indice[k]) k = (k + 1) & (indiceCap - 1);
+  indice[k] = i + 1;
+}
+// Keeps the load under one half. Without memory it simply stays on the scan.
+static void indiceCrescer(void) {
+  unsigned novo = indiceCap ? indiceCap : 1024;
+  int *v;
+  while ((unsigned)(n + 1) * 2u > novo) novo *= 2u;
+  if (novo == indiceCap && indice) return;
+  v = (int *)calloc(novo, sizeof *v);
+  if (!v) return;
+  free(indice); indice = v; indiceCap = novo;
+  for (int i = 0; i < n; i++) indicePor(i);
+}
+
 static int achar(const char *id, int t, int e) {
   int i;
+  if (indice) {
+    unsigned k = hashDe(id, t, e) & (indiceCap - 1);
+    for (; indice[k]; k = (k + 1) & (indiceCap - 1)) {
+      i = indice[k] - 1;
+      if (mapa[i].temp == t && mapa[i].ep == e && !strcmp(mapa[i].id, id)) return i;
+    }
+    return -1;
+  }
   for (i = 0; i < n; i++)
     if (mapa[i].temp == t && mapa[i].ep == e && !strcmp(mapa[i].id, id)) return i;
   return -1;
@@ -86,6 +122,9 @@ static int definir(const char *imdb, int temporada, int episodio, int visto) {
   mapa[n].temp = (short)temporada;
   mapa[n].ep = (short)episodio;
   mapa[n].visto = visto ? 1 : 0;
+  if ((unsigned)(n + 1) * 2u > indiceCap) indiceCrescer();
+  if (indice && (unsigned)(n + 1) * 2u <= indiceCap) indicePor(n);
+  else if (indice) { free(indice); indice = NULL; indiceCap = 0; }   // could not grow: back to the scan
   n++;
   revisao++;
   return 1;
@@ -426,10 +465,18 @@ unsigned vistoep_revisao(void) {
   return r;
 }
 
+static unsigned esquecidas;   // vistoep_geracao
+unsigned vistoep_geracao(void) {
+  unsigned g;
+  pthread_mutex_lock(&trava); g = esquecidas; pthread_mutex_unlock(&trava);
+  return g;
+}
+
 void vistoep_esquecer(void) {
   pthread_mutex_lock(&trava);
   free(mapa); mapa = NULL; n = 0; cap = 0; avisouTeto = 0;
-  revisao++;
+  free(indice); indice = NULL; indiceCap = 0;
+  revisao++; esquecidas++;
   pthread_mutex_unlock(&trava);
 }
 

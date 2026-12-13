@@ -23,5 +23,8 @@ void explorar_desenhar(Uint32 agora);
 int explorar_quer_sair(void);
 int explorar_pediu_relogio(void);
 int explorar_pediu_abrir(int *indice);
+// Every frame, on any screen: an answer given in Discover to a title still waiting for its IMDb id is written
+// when the id arrives, even after leaving the page.
+void explorar_passo(void);
 
 #endif

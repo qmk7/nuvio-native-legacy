@@ -8706,8 +8706,121 @@ static int filSaltoLetra(int n, int dir) {
   return p;
 }
 
+// Casa (2026-12-12): SELECT SEVERAL rows of "Na Home" and give them one style, instead of cycling card and size row by row (owner's request). The bar
+// button turns the mode on; OK checks rows; the panel on the right holds the card, the size and "Aplicar". The selection is kept by KEY, because a sync in
+// the middle can reorder the list and an index would then point at another row.
+enum { FIL_SEL_TODAS = 0, FIL_SEL_CARD, FIL_SEL_TAM, FIL_SEL_APLICAR, FIL_SEL_N };
+static int  filSel;                       // the mode is on
+static int  filSelPainel;                 // focus on the panel (0 = on the list)
+static int  filSelLinha;                  // FIL_SEL_*
+static int  filSelTipo = -1, filSelTam = -1;   // -1 = leave as it is
+static char filSelChave[FIL_MAX][FIL_CHAVE];
+static int  filSelN;
+
+static int filSelAchar(const char *chave) {
+  int i;
+  for (i = 0; i < filSelN; i++) if (!strcmp(filSelChave[i], chave)) return i;
+  return -1;
+}
+static void filSelAlternar(int idx) {
+  int p;
+  if (idx < 0) return;
+  p = filSelAchar(fil_chave(idx));
+  if (p >= 0) {
+    if (p != --filSelN) memcpy(filSelChave[p], filSelChave[filSelN], FIL_CHAVE);
+  } else if (filSelN < FIL_MAX) snprintf(filSelChave[filSelN++], FIL_CHAVE, "%s", fil_chave(idx));
+}
+static int filSelTodasMarcadas(void) {
+  int i, linhas = 0;
+  for (i = 0; i < filListaN; i++) if (filLista[i] >= 0) { linhas++; if (filSelAchar(fil_chave(filLista[i])) < 0) return 0; }
+  return linhas > 0;
+}
+// The rows of the list that are checked, in screen order.
+static int filSelIndices(int *v) {
+  int i, n = 0;
+  for (i = 0; i < filListaN; i++) if (filLista[i] >= 0 && filSelAchar(fil_chave(filLista[i])) >= 0) v[n++] = filLista[i];
+  return n;
+}
+static void filSelSair(void) { filSel = filSelPainel = filSelN = 0; filSelLinha = FIL_SEL_CARD; filSelTipo = filSelTam = -1; }
+// The row whose shapes the panel offers: the first checked one that has a choice, else the first of the list.
+static int filSelBase(void) {
+  int i, r = -1;
+  for (i = 0; i < filListaN; i++) if (filLista[i] >= 0 && fil_aceita_tipo(filLista[i])) {
+    if (filSelAchar(fil_chave(filLista[i])) >= 0) return filLista[i];
+    if (r < 0) r = filLista[i];
+  }
+  return r;
+}
+static const char *filSelTipoRotulo(void) {
+  int tipos[FIL_TIPO_N + 1], n, i, base = filSelBase();
+  const char *rot[FIL_TIPO_N + 1];
+  if (filSelTipo < 0) return "Não mudar";
+  n = base >= 0 ? fil_estilos(fil_chave(base), tipos, rot, FIL_TIPO_N) : 0;
+  for (i = 0; i < n; i++) if (tipos[i] == filSelTipo) return rot[i];
+  return fil_tipo_rotulo(filSelTipo);
+}
+static void filSelTrocar(int dir) {
+  if (filSelLinha == FIL_SEL_TAM) {
+    filSelTam += dir;
+    if (filSelTam < -1) filSelTam = FIL_TAM_N - 1;
+    if (filSelTam >= FIL_TAM_N) filSelTam = -1;
+  } else if (filSelLinha == FIL_SEL_CARD) {
+    // Same shapes and same order as the style window of the rows; -1 ("Não mudar") comes before the first one.
+    int tipos[FIL_TIPO_N + 1], n, i, at = -1, base = filSelBase();
+    if (base < 0) return;
+    n = fil_estilos(fil_chave(base), tipos, NULL, FIL_TIPO_N);
+    for (i = 0; i < n; i++) if (tipos[i] == filSelTipo) at = i;
+    at += dir;
+    if (at < -1) at = n - 1;
+    if (at >= n) at = -1;
+    filSelTipo = at < 0 ? -1 : tipos[at];
+  }
+}
+static void filSelAplicar(void) {
+  static int v[FIL_MAX + 1];
+  char b[120];
+  int n = filSelIndices(v), feitas;
+  if (n < 1) { filAvisar(i18n("Marque ao menos uma fileira")); return; }
+  if (filSelTipo < 0 && filSelTam < 0) { filAvisar(i18n("Escolha um card ou um tamanho")); return; }
+  feitas = fil_definir_estilo_varias(v, n, filSelTipo, filSelTam);
+  snprintf(b, sizeof b, i18n("Estilo aplicado em %d de %d"), feitas, n);
+  filAvisar(b);
+  fileirasReagir();
+  filSelSair();
+}
+// Keys of the mode. 1 = consumed; 0 = the sheet treats it as always (the bar).
+static int filSelEvento(SDL_Keycode k) {
+  int ok = k == SDLK_RETURN || k == SDLK_KP_ENTER;
+  if (k == SDLK_ESCAPE || k == SDLK_AC_BACK || k == SDLK_BACKSPACE || k == SDLK_DELETE) {
+    if (filSelPainel) filSelPainel = 0; else filSelSair();
+    return 1;
+  }
+  if (filNaBarra) return 0;
+  if (filSelPainel) {
+    if (k == SDLK_UP) { if (filSelLinha > 0) filSelLinha--; }
+    else if (k == SDLK_DOWN) { if (filSelLinha < FIL_SEL_N - 1) filSelLinha++; }
+    else if (k == SDLK_LEFT || k == SDLK_RIGHT) {
+      if (filSelLinha == FIL_SEL_CARD || filSelLinha == FIL_SEL_TAM) filSelTrocar(k == SDLK_RIGHT ? 1 : -1);
+      else if (k == SDLK_LEFT) filSelPainel = 0;
+    } else if (ok) {
+      if (filSelLinha == FIL_SEL_APLICAR) filSelAplicar();
+      else if (filSelLinha == FIL_SEL_TODAS) {
+        int i, todas = filSelTodasMarcadas();
+        filSelN = 0;
+        if (!todas) for (i = 0; i < filListaN; i++) filSelAlternar(filLista[i]);
+      } else filSelTrocar(1);
+    }
+    return 1;
+  }
+  if (k == SDLK_RIGHT) { filSelPainel = 1; return 1; }
+  if (k == SDLK_LEFT) return 1;
+  if (ok) { filSelAlternar(filIdx(filFoco)); return 1; }   // the hero line (-2) is not a row: nothing to check
+  return 0;                                                // up/down: the list's own path
+}
+
 static void filTrocarAba(int aba) {
   filAba = aba; filFoco = 0; filTopo = 0; filCampo = 0; filPegou = 0;
+  filSelSair();
   filMontarLista();
 }
 
@@ -8715,6 +8828,7 @@ static void eventoFileiras(SDL_Keycode k) {
   int n;
   filMontarLista();
   n = filListaN;
+  if (filSel && filSelEvento(k)) return;
   if (k == SDLK_ESCAPE || k == SDLK_AC_BACK || k == SDLK_BACKSPACE ||
       k == SDLK_DELETE) {
     if (filPegou) {
@@ -8749,7 +8863,8 @@ static void eventoFileiras(SDL_Keycode k) {
   if (filNaBarra) {
     if (k == SDLK_LEFT || k == SDLK_RIGHT) {
       int dir = k == SDLK_RIGHT ? 1 : -1, b = filBarra + dir;
-      if (b == 2 && filAba == 0) b += dir;
+      // Casa (2026-12-12): slot 2 is "Ordenar" in Fora and "Selecionar várias" in Na Home. The phone layout has no panel beside the list: there the slot is skipped.
+      if (b == 2 && filAba == 0 && layout_modo_mobile()) b += dir;
       if (b >= 0 && b <= 3) filBarra = b;
     } else if (k == SDLK_DOWN || k == SDLK_RETURN || k == SDLK_KP_ENTER) {
       if (filBarra <= 1) {
@@ -8760,6 +8875,12 @@ static void eventoFileiras(SDL_Keycode k) {
         if ((k == SDLK_DOWN || !trocou) && filListaN > 0) filNaBarra = 0;
       } else if (k == SDLK_DOWN) {
         if (n > 0) filNaBarra = 0;
+      } else if (filBarra == 2 && filAba == 0) {
+        if (filSel) filSelSair();
+        else if (n > 1) {
+          filSelSair(); filSel = 1;
+          filNaBarra = 0; filFoco = 1; filTopo = 0; filCampo = 0;
+        }
       } else if (filBarra == 2) {
         // ORDENAR: agrupado por addon (padrao) ou uma lista alfabetica unica.
         // Na aba "Na Home" nao existe — la a ordem e a da home.
@@ -10002,7 +10123,7 @@ static void eventoTela(const SDL_Event *e) {
       teclado_aceitar_utf8(1);return;
     }
     if (focoOp == AJ_FIL_ORDEM) {
-      filAberta = 1; filFoco = 0; filCampo = 0; filPegou = 0; filTopo = 0;
+      filAberta = 1; filFoco = 0; filCampo = 0; filPegou = 0; filTopo = 0; filSelSair();
       filAba = 0; filNaBarra = 0; filAviso[0] = 0;
       // O que passou do limite sem ter sido pedido vai para "Fora da Home"
       // antes de a lista aparecer — ver fil_normalizar.

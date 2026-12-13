@@ -370,6 +370,26 @@ void desc_pedir_titulo_semente(const char *imdb, long tmdb, const char *tipo,
 int  desc_titulo_pronto(void);
 int  desc_titulo_buscando(void);
 
+// Casa (2026-12-12): for the Discover page (scout.inc). Both requests run on their own short worker and the
+// readers are polled from the main thread. The id reader gives back the pair asked for, with an empty `imdb`
+// when it could not be found; results of another profile session are dropped.
+int desc_scout_id_pedir(long tmdb, int serie);
+int desc_scout_id_ler(long *tmdb, int *serie, char *imdb, size_t n);
+int desc_scout_similares_pedir(const char *imdb, long tmdb, int serie, const char *titulo);
+int desc_scout_similares_ler(CatItem *v, int max, char *de, size_t n);
+// Casa (2026-12-12): the titles picked from her taste (up to 24), with the title that brought each one.
+typedef struct { char de[120]; int tipo; } DescScoutMotivo;   // 1 = liked, 2 = watched, 0 = no title to name
+unsigned desc_scout_versao(void);        // changes with every new list; 0 = none for this profile
+int desc_scout_lista(CatItem *dst, DescScoutMotivo *mot, int max);
+void desc_scout_largar(void);           // starts the list when it is missing or older than 6 hours
+int desc_scout_refazer(void);            // works the list out again in the background; 0 = busy
+// Aired episodes of each season of a series, for "how far did you get?". The ticket goes back to the
+// reader, which answers -1 while waiting and 0 when nobody knows.
+#define SCOUT_TEMPS 64
+typedef struct { short num, eps; } DescScoutTemp;
+unsigned desc_scout_temporadas_pedir(const char *imdb, long tmdb);
+int desc_scout_temporadas_ler(unsigned bilhete, DescScoutTemp *t, int max);
+
 // O PRIMEIRO EPISODIO DESMARCADO NA TV (vistonao_primeira), ligado por app.c.
 // Sem ele o "a seguir" do Continuar assistindo fica como o remoto o deu.
 void desc_lapides_primeira(int (*primeira)(const char *imdb, int temporada, int episodio,

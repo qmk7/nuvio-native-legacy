@@ -111,6 +111,9 @@ const char *artehero_url_card(const CatItem *item);
 // Fundo DEITADO do metahub pelo id do IMDb, ou NULL (sem tt, ou ja falhou).
 // Para o card deitado que recebeu uma arte EM PE do addon (home.c).
 const char *artehero_url_metahub_fundo(const CatItem *item);
+// QR TIME (from Nuviofy): the real portrait poster when `p` (aspect `aspecto`, 0 = unknown) is a wide image in a
+// portrait card; otherwise `p`.
+const char *artehero_poster_vertical(const CatItem *item, const char *p, float aspecto);
 
 // O STILL DO EPISÓDIO EM ANDAMENTO, em tamanho de tela cheia, ou NULL.
 //
