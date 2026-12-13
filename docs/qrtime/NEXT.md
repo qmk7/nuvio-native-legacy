@@ -1,6 +1,7 @@
 # Where things stand (for the next session)
 
 ## Handover (2026-12-13) - start here in a new session
+- Owner splits the work by session: Alexa / Home Assistant / smart home in one; QR TIME app work (Trakt sync, series...) in another.
 - Home Assistant: a network secret for homeassistant.taileddb07.ts.net (Authorization: Bearer <HA long-lived token>)
   was added to the environment; the new session can call the HA REST API directly. Ask before changing devices.
 - DONE 2026-12-13: TV IP 192.168.100.36 set in HA automation "QR TIME: Alexa" (variables.ip) and script qrtime_aviso (ip);
