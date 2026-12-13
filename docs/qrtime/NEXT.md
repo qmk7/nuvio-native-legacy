@@ -1,5 +1,17 @@
 # Where things stand (for the next session)
 
+## Handover (2026-12-13) - start here in a new session
+- Home Assistant: a network secret for homeassistant.taileddb07.ts.net (Authorization: Bearer <HA long-lived token>)
+  was added to the environment; the new session can call the HA REST API directly. Ask before changing devices.
+- FIRST: TV IP changed to 192.168.100.36 (was .39). Update automation "QR TIME: Alexa" (variables.ip) and script
+  qrtime_aviso (ip) in HA; suggest a DHCP reservation. Check HA logs for rest_command errors.
+- Alexa: "turn off TV" goes through the LG ThinQ device (TV AI overlay). Owner should disable the LG ThinQ skill.
+- Lambda current: 2026-11-29i+ (no SDK, watchdog, budget). Files: tools/qrtime/alexa/ (zip = lambda_function.py only).
+- Pending, owner-picked: Trakt full episode watched sync (history limit 100 today -> sync/watched/shows full);
+  Dev Mode auto-extend from HA (session token in /var/luna/preferences/devmode_enabled); Echo music (needs free domain
+  + Cloudflare Tunnel; owner started DigitalPlat FreeDomain, Cloudflare "Free" plan step); remaining voice/house ideas below.
+- In-app updater still works after the LG update (owner confirmed 2.1.100 installed from the app).
+
 ## Released to the TV
 - 2.1.52: Music Assistant in Music (list design), phone setup page for its address + token.
 - Alexa / Home Assistant: TV device (play titles, apps, volume, on/off), fixed link ports 8098/18098/28098/38098, profile picker skipped for voice requests, the account's own titles first.
