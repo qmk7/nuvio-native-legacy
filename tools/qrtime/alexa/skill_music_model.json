@@ -318,9 +318,266 @@
             "pick a {q} for me",
             "pick me a {q}"
           ]
+        },
+        {
+          "name": "LegendaIntent",
+          "slots": [
+            {
+              "name": "lingua",
+              "type": "LINGUA"
+            }
+          ],
+          "samples": [
+            "{lingua} subtitles",
+            "subtitles in {lingua}",
+            "put {lingua} subtitles",
+            "turn on {lingua} subtitles",
+            "switch subtitles to {lingua}",
+            "change the subtitles to {lingua}"
+          ]
+        },
+        {
+          "name": "LegendaOffIntent",
+          "slots": [],
+          "samples": [
+            "turn off subtitles",
+            "subtitles off",
+            "no subtitles",
+            "remove the subtitles",
+            "hide subtitles"
+          ]
+        },
+        {
+          "name": "AudioIntent",
+          "slots": [
+            {
+              "name": "lingua",
+              "type": "LINGUA"
+            }
+          ],
+          "samples": [
+            "{lingua} audio",
+            "audio in {lingua}",
+            "switch audio to {lingua}",
+            "change the audio to {lingua}",
+            "change the language to {lingua}",
+            "put it in {lingua}"
+          ]
+        },
+        {
+          "name": "AudioTrocarIntent",
+          "slots": [],
+          "samples": [
+            "change the audio",
+            "switch audio track",
+            "next audio track",
+            "change the audio track"
+          ]
+        },
+        {
+          "name": "TrailerIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "play the trailer of {q}",
+            "play the trailer for {q}",
+            "show the trailer of {q}",
+            "show me the trailer for {q}",
+            "{q} trailer",
+            "trailer of {q}",
+            "trailer for {q}"
+          ]
+        },
+        {
+          "name": "FimIntent",
+          "slots": [],
+          "samples": [
+            "last episode",
+            "this is the last episode",
+            "last one tonight",
+            "stop after this episode",
+            "turn off after this episode",
+            "turn off the tv after this episode",
+            "no more episodes after this"
+          ]
+        },
+        {
+          "name": "BuscaIntent",
+          "slots": [
+            {
+              "name": "q",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "show me films with {q}",
+            "show me movies with {q}",
+            "films with {q}",
+            "movies starring {q}",
+            "search for {q}",
+            "search {q} on tv",
+            "find {q} on tv",
+            "show me {q} films",
+            "show me {q} movies",
+            "show me {q} series"
+          ]
+        },
+        {
+          "name": "CurtoIntent",
+          "slots": [],
+          "samples": [
+            "something short",
+            "play something short",
+            "something quick to watch",
+            "a short episode",
+            "play a short episode",
+            "something under half an hour"
+          ]
+        },
+        {
+          "name": "ElencoIntent",
+          "slots": [],
+          "samples": [
+            "who is this actor",
+            "who is that actor",
+            "who plays this",
+            "who is in this",
+            "who's in this episode",
+            "show the cast"
+          ]
+        },
+        {
+          "name": "FateiIntent",
+          "slots": [],
+          "samples": [
+            "what did i miss",
+            "i missed that",
+            "what did they say",
+            "say that again",
+            "i didn't catch that"
+          ]
         }
       ],
-      "types": []
+      "types": [
+        {
+          "name": "LINGUA",
+          "values": [
+            {
+              "id": "ar",
+              "name": {
+                "value": "arabic",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "en",
+              "name": {
+                "value": "english",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "fr",
+              "name": {
+                "value": "french",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "es",
+              "name": {
+                "value": "spanish",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "de",
+              "name": {
+                "value": "german",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "it",
+              "name": {
+                "value": "italian",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "pt",
+              "name": {
+                "value": "portuguese",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "tr",
+              "name": {
+                "value": "turkish",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "hi",
+              "name": {
+                "value": "hindi",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "ja",
+              "name": {
+                "value": "japanese",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "ko",
+              "name": {
+                "value": "korean",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "zh",
+              "name": {
+                "value": "chinese",
+                "synonyms": [
+                  "mandarin"
+                ]
+              }
+            },
+            {
+              "id": "ru",
+              "name": {
+                "value": "russian",
+                "synonyms": []
+              }
+            },
+            {
+              "id": "fa",
+              "name": {
+                "value": "persian",
+                "synonyms": [
+                  "farsi"
+                ]
+              }
+            },
+            {
+              "id": "ur",
+              "name": {
+                "value": "urdu",
+                "synonyms": []
+              }
+            }
+          ]
+        }
+      ]
     }
   }
 }

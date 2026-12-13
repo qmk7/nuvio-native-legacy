@@ -2177,3 +2177,67 @@ const char *faixas_legenda_marca(int i) {
   rotuloLegenda(i, &marca);
   return marca;
 }
+
+// --- QR TIME (2026-12-13): subtitles and audio by voice (idea 17) --------------
+// Alexa sends "l:<code>" / "a:<code>" (main.c). The language matches as in the automatic choice
+// (ling_casa: "ar" takes "ara", "ar-SA"); a track with no tag counts by its name ("Arabic").
+// Embedded first, then the addons' subtitles; among embedded, a full track beats signs/forced.
+static int vozIdiomaCasa(const char *idioma, const char *nome, const char *pedido) {
+  const char *n = nome && nome[0] ? ling_do_nome(nome) : NULL;
+  if (idioma && idioma[0] && strcasecmp(idioma, "und") && strcasecmp(idioma, "(null)"))
+    return ling_casa(idioma, pedido);
+  return n && ling_casa(n, pedido);
+}
+
+int faixas_voz_legenda(const char *pedido) {
+  int emb = video_n_legenda(), nAdd = addons_n_legendas(), melhor = -1, nota = -1, i;
+  if (!pedido || !pedido[0]) return 0;
+  if (!strcmp(pedido, "off")) { faixas_escolher_embutida(-1); return 1; }
+  for (i = 0; i < emb; i++) {
+    const VideoFaixa *f = video_legenda(i);
+    int v;
+    if (!f || !vozIdiomaCasa(f->idioma, f->rotulo, pedido)) continue;
+    v = f->letreiro || f->tipoLeg == LING_LEG_FORCADA || f->tipoLeg == LING_LEG_LETREIROS ? 0
+      : f->tipoLeg == LING_LEG_COMPLETA ? 3 : f->tipoLeg == LING_LEG_SDH ? 1 : 2;
+    if (v > nota) { nota = v; melhor = i; }
+  }
+  if (melhor >= 0 && nota > 0) { faixas_escolher_embutida(melhor); return 1; }
+  for (i = 0; i < nAdd; i++) {
+    const Legenda *l = addons_legenda(i);
+    if (l && l->url[0] && ling_casa(legenda_idioma(l->idioma, l->arquivo), pedido)) {
+      Legenda c = *l;
+      faixas_escolher_externa(&c);
+      return 1;
+    }
+  }
+  if (melhor >= 0) { faixas_escolher_embutida(melhor); return 1; }   // only signs/forced in that language
+  return 0;
+}
+
+int faixas_voz_audio(const char *pedido) {
+  int n = video_n_audio(), atual = video_audio_atual(), i, alvo = -1;
+  if (!pedido || !pedido[0] || n < 1) return 0;
+  if (!strcmp(pedido, "nx")) alvo = n > 1 ? (atual + 1 + n) % n : -1;   // "change the audio": the next track
+  else
+    for (i = 0; i < n && alvo < 0; i++) {
+      const VideoFaixa *f = video_audio(i);
+      if (f && vozIdiomaCasa(f->idioma, f->rotulo, pedido)) alvo = i;
+    }
+  if (alvo < 0) return 0;
+  if (alvo == atual) return 1;
+  legsync_audio_trocou();
+  { const VideoFaixa *f = video_audio(alvo);
+    if (f && !player_id_canal()[0])
+      audioesc_lembrar_faixa(f->idioma, f->codec, f->rotulo, f->canais, video_audio_numero_memoria(f)); }
+  video_escolher_audio(alvo);
+  return 1;
+}
+
+// The label of what is on now, for the notice ("Árabe", "Inglês · 5.1").
+const char *faixas_voz_rotulo(int audio) {
+  if (audio) { const VideoFaixa *f = video_audio(video_audio_atual()); return f ? f->rotulo : ""; }
+  { int i = legendaAtiva(), emb = video_n_legenda();
+    if (i < 0) return "";
+    if (i < emb) { const VideoFaixa *f = video_legenda(i); return f ? f->rotulo : ""; }
+    { const Legenda *l = addons_legenda(i - emb); return l ? l->rotulo : ""; } }
+}

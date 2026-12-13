@@ -17,6 +17,12 @@
 void faixas_reiniciar(void);
 #ifdef NV_ANDROID
 void faixas_reiniciar_preparada(void);
+// QR TIME (2026-12-13): subtitles and audio by voice. `pedido` is a language code ("ar", "en"), "off" for no
+// subtitles, or (audio) "nx" for the next track. 1 = done; 0 = this video has no such track.
+int faixas_voz_legenda(const char *pedido);
+int faixas_voz_audio(const char *pedido);
+const char *faixas_voz_rotulo(int audio);   // what is on now ("" = none)
+
 #endif
 
 void faixas_abrir(void);
@@ -58,5 +64,11 @@ void faixas_escolher_embutida(int i);
 void faixas_escolher_externa(const Legenda *copia);
 // The ASS/collector state label of embedded track `i` (NULL = nothing to say).
 const char *faixas_legenda_marca(int i);
+
+// QR TIME (2026-12-13): subtitles and audio by voice. `pedido` is a language code ("ar", "en"), "off" for no
+// subtitles, or (audio) "nx" for the next track. 1 = done; 0 = this video has no such track.
+int faixas_voz_legenda(const char *pedido);
+int faixas_voz_audio(const char *pedido);
+const char *faixas_voz_rotulo(int audio);   // what is on now ("" = none)
 
 #endif

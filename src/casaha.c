@@ -4,7 +4,8 @@
 //   POST http://<tv>:8098/<token>/tocar   q=<title or tt id>&tipo=filme|serie
 //   POST http://<tv>:8098/<token>/tecla   k=up|down|left|right|ok|back|play
 // tocar also takes modo=lista (add to the Trakt watchlist, nothing plays),
-// ultimo (the newest aired episode), aleatorio (a random aired episode).
+// ultimo (the newest aired episode), aleatorio (a random aired episode), trailer (the title's trailer),
+// busca (q goes to the search screen as typed: "films with Tom Hanks").
 // A title is turned into its IMDb id by Cinemeta's search (the TITLE goes
 // out, nothing else); then the title page opens and plays with the automatic
 // source, the same path as "Watch" on a Continue watching card.
@@ -153,6 +154,8 @@ int casaha_tocar_modo(const char *tipo, const char *q, const char *q2, const cha
   Pedido *p;
   pthread_t t;
   if (!q || !q[0]) return 0;
+  // Idea 55 "show me films with Tom Hanks": the words go to the TV's search, nothing is resolved here.
+  if (modo && !strcmp(modo, "busca")) { casaha_busca(q); return 1; }
   pthread_mutex_lock(&trava);
   if (!fioVivo) snprintf(modoPedido, sizeof modoPedido, "%s", modo ? modo : "");
   pthread_mutex_unlock(&trava);
@@ -190,6 +193,19 @@ int casaha_pegar_canal(char *nome, size_t n) {
   int r = 0;
   pthread_mutex_lock(&trava);
   if (canalPedido[0]) { snprintf(nome, n, "%s", canalPedido); canalPedido[0] = 0; r = 1; }
+  pthread_mutex_unlock(&trava);
+  return r;
+}
+static char buscaPedido[200];
+void casaha_busca(const char *q) {
+  pthread_mutex_lock(&trava);
+  snprintf(buscaPedido, sizeof buscaPedido, "%s", q ? q : "");
+  pthread_mutex_unlock(&trava);
+}
+int casaha_pegar_busca(char *q, size_t n) {
+  int r = 0;
+  pthread_mutex_lock(&trava);
+  if (buscaPedido[0]) { snprintf(q, n, "%s", buscaPedido); buscaPedido[0] = 0; r = 1; }
   pthread_mutex_unlock(&trava);
   return r;
 }

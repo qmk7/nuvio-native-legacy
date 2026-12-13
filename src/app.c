@@ -209,7 +209,7 @@ void video_tpk_cdn_arquivo(const char *url, int usenet, int item, int file);
 // teclas; aqui e uma linha.
 static char abrirTeste[64];
 static char haTocar[64];      // Home Assistant: play this title when its page is open
-static char haModo[16];       // "", ultimo (newest aired episode), aleatorio (a random one)
+static char haModo[16];       // "", ultimo (newest aired episode), aleatorio (a random one), trailer
 static Uint32 haDesde;
 // HOME ASSISTANT / ALEXA, THE ACCOUNT FIRST (casaha.c asks here before
 // Cinemeta): "continue watching" / "resume" plays the newest unfinished title;
@@ -5725,6 +5725,17 @@ void app_atualizar(float dt, Uint32 agora) {
   // request waits until it is closed.
   // "Play MBC 1": the live channel by name; the channel list loads first if
   // it is not in yet (20 s at most).
+  // "Show me films with Tom Hanks": the search screen with those words (not over a playing video).
+  { static char buscaVoz[200];
+    char q[200];
+    if (casaha_pegar_busca(q, sizeof q)) snprintf(buscaVoz, sizeof buscaVoz, "%s", q);
+    if (buscaVoz[0] && !player_aberto()) {
+      if (detail_aberto()) detail_fechar_seco();
+      if (!spot_aberto()) spot_abrir(0);
+      spot_texto_externo(buscaVoz);
+      printf("[casa] busca por voz\n"); fflush(stdout);
+      buscaVoz[0] = 0;
+    } }
   { static char canalVoz[120];
     static Uint32 canalDesde;
     char nome[120];
@@ -5807,7 +5818,10 @@ void app_atualizar(float dt, Uint32 agora) {
       // watching card: the same episode when unfinished, the next one when it
       // was finished (the wait below runs once the episode list is in).
       int k = detail_indice();
-      if (!strcmp(ci->tipo, "series") && haModo[0]) {
+      if (!strcmp(haModo, "trailer")) {
+        detail_pedir_trailer();
+        printf("[casa] trailer\n");
+      } else if (!strcmp(ci->tipo, "series") && haModo[0]) {
         // "the latest episode" / "a random episode": once the list is in.
         int t = 0, e = 0;
         if (!cat_episodios_finais(k, ci->imdb)) goto haEsperaLista;

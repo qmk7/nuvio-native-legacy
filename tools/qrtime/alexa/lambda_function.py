@@ -387,7 +387,7 @@ def _titulo_ia(frase):
 # state, so the custom skill answers any question with Home Assistant's live
 # states (GET /api/states, HA_TOKEN) read by Claude. Only names, states and a
 # few attributes leave Home Assistant; no tokens, no camera pictures.
-MODO_POR_INTENT = {"ListaIntent": "lista", "UltimoIntent": "ultimo", "AleatorioIntent": "aleatorio"}
+MODO_POR_INTENT = {"ListaIntent": "lista", "UltimoIntent": "ultimo", "AleatorioIntent": "aleatorio", "TrailerIntent": "trailer"}
 PERGUNTA_POR_INTENT = {
     "PerguntaQuantoIntent": "how much / how long / how many",
     "PerguntaEstadoIntent": "is / are",
@@ -455,7 +455,34 @@ FALAS = {
     "tocando": ("Playing %s.", "أشغّل %s."),
     "ajuda": ("Say, play a song or an artist, in a room, or everywhere.", "قل: شغّل أغنية أو فنان، في غرفة، أو في كل البيت."),
     "nao": ("Sorry, I can't do that yet.", "آسف، ما أقدر أسوي هذا للحين."),
+    "qual_lingua": ("Which language?", "أي لغة؟"),
+    "elenco": ("Here is the cast, on the TV.", "هذولا الممثلين على الشاشة."),
+    "buscando": ("Searching %s on the TV.", "أبحث عن %s في التلفزيون."),
+    "fim": ("OK, the TV turns off after this one.", "تمام، التلفزيون بيطفي بعد هذي."),
 }
+
+
+# Subtitles / audio by voice (QR TIME idea 17): the LINGUA slot's id is the ISO code the TV matches
+# ("ar" also takes "ara" and "ar-SA" there). A spoken value Alexa did not resolve still gets a try here.
+LINGUAS = {"ar": ("arabic", "عربي", "العربي", "عربية", "العربية"), "en": ("english", "انجليزي", "الانجليزي", "إنجليزي", "الإنجليزية"),
+           "fr": ("french", "فرنسي", "الفرنسي"), "es": ("spanish", "اسباني", "إسباني"), "de": ("german", "ألماني", "الماني"),
+           "it": ("italian", "ايطالي", "إيطالي"), "pt": ("portuguese", "برتغالي"), "tr": ("turkish", "تركي"),
+           "hi": ("hindi", "هندي"), "ja": ("japanese", "ياباني"), "ko": ("korean", "كوري"), "zh": ("chinese", "mandarin", "صيني"),
+           "ru": ("russian", "روسي"), "fa": ("persian", "farsi", "فارسي"), "ur": ("urdu", "اردو", "أوردو")}
+
+
+def _lingua(slot):
+    """The ISO code of a LINGUA slot, or ''."""
+    slot = slot or {}
+    for a in ((slot.get("resolutions") or {}).get("resolutionsPerAuthority") or []):
+        if (a.get("status") or {}).get("code") == "ER_SUCCESS_MATCH" and a.get("values"):
+            return a["values"][0]["value"].get("id") or ""
+    v = (slot.get("value") or "").strip().lower()
+    v = v[2:] if v.startswith("ال") and v[2:] else v
+    for c, nomes in LINGUAS.items():
+        if v in nomes or ("ال" + v) in nomes:
+            return c
+    return ""
 
 
 # "Alexa, play MobLand on TV from QR Music": Alexa+ keeps titles it knows from
@@ -575,6 +602,25 @@ def _skill(event):
         if not _ha(msg):
             return _fala(t("sem_ha"))
         return _fala(t("tocando") % ia["titulo"])
+    if nome == "BuscaIntent":  # idea 55: actor / genre / words on the TV's search screen
+        q = ((intent.get("slots") or {}).get("q") or {}).get("value") or ""
+        if not q:
+            return _fala(t("o_que"), fim=False)
+        return _fala(t("buscando") % q if _ha({"acao": "tocar", "q": q, "tipo": "", "modo": "busca"}) else t("sem_ha"))
+    if nome == "CurtoIntent":  # idea 56: something short (episodes under 25 minutes)
+        texto = _claude("Pick ONE well-liked series whose episodes run under 25 minutes (sitcom, short comedy or animation) "
+                        "to watch now. Vary your picks. Answer with the title as IMDb lists it.",
+                        "Something short.", 200, TITULO_ESQUEMA, timeout=min(3.5, _resta() - 2.5))
+        try:
+            ia = json.loads(texto) if texto else None
+        except ValueError:
+            ia = None
+        if not ia or not ia.get("titulo"):
+            return _fala(t("nao"))
+        msg = {"acao": "tocar", "q": ia["titulo"], "tipo": "serie", "q2": ia.get("arabe") or ""}
+        if not _ha(msg):
+            return _fala(t("sem_ha"))
+        return _fala(t("tocando") % ia["titulo"])
     if nome == "CanalIntent":
         q = ((intent.get("slots") or {}).get("q") or {}).get("value") or ""
         if not q:
@@ -587,7 +633,7 @@ def _skill(event):
             return _fala(t("o_que"), fim=False)
         msg = _tocar_tv(q)
         msg["modo"] = MODO_POR_INTENT[nome]
-        if nome != "ListaIntent":
+        if nome not in ("ListaIntent", "TrailerIntent"):
             msg["tipo"] = "serie"
         if not _ha(msg):
             return _fala(t("sem_ha"))
@@ -595,6 +641,23 @@ def _skill(event):
     # Phase 1 voice commands for QR TIME (fixed phrases; a routine can drop "ask QR").
     if nome == "IntroIntent":
         return _fala(t("ok") if _ha({"acao": "tecla", "k": "in"}) else t("sem_ha"))
+    if nome == "FateiIntent":  # H16 "what did I miss?": back 30 seconds (the TV shows "- 30 s")
+        return _fala(t("ok") if _ha({"acao": "tecla", "k": "s:-30"}) else t("sem_ha"))
+    if nome == "ElencoIntent":  # 29 / H7: the scene pauses and the cast shows on the TV
+        return _fala(t("elenco") if _ha({"acao": "tecla", "k": "el"}) else t("sem_ha"))
+    if nome == "FimIntent":  # H15: the screen goes off at this episode's credits
+        return _fala(t("fim") if _ha({"acao": "tecla", "k": "fe"}) else t("sem_ha"))
+    if nome in ("LegendaIntent", "LegendaOffIntent", "AudioIntent", "AudioTrocarIntent"):
+        if nome == "LegendaOffIntent":
+            k = "l:off"
+        elif nome == "AudioTrocarIntent":
+            k = "a:nx"
+        else:
+            c = _lingua((intent.get("slots") or {}).get("lingua"))
+            if not c:
+                return _fala(t("qual_lingua"), fim=False)
+            k = ("l:" if nome == "LegendaIntent" else "a:") + c
+        return _fala(t("ok") if _ha({"acao": "tecla", "k": k}) else t("sem_ha"))
     if nome in ("SonoIntent", "SonoOffIntent"):
         try:
             m = 0 if nome == "SonoOffIntent" else int(((intent.get("slots") or {}).get("minutos") or {}).get("value") or 30)
@@ -623,7 +686,7 @@ def _skill(event):
     return _fala(t("nao"))
 
 
-VERSAO = "2026-11-29i"
+VERSAO = "2026-12-13a"
 
 
 def _passo(t):

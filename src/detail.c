@@ -2725,6 +2725,20 @@ static void tocarTrailerCheio(int k) {
 #endif
 }
 
+// QR TIME voice (idea 54, "play the trailer of X"): app.c opens the page and asks; the first trailer plays
+// fullscreen as soon as the extras are in. 20 s with none = a notice, nothing else.
+static Uint32 trailerVozDesde = 0;
+void detail_pedir_trailer(void) { trailerVozDesde = SDL_GetTicks() | 1u; }
+static void trailerVozPasso(Uint32 agora) {
+  if (!trailerVozDesde) return;
+  if (!aberto || saindo || player_aberto()) { trailerVozDesde = 0; return; }
+  if (extras_n_trailers() > 0) { trailerVozDesde = 0; tocarTrailerCheio(0); printf("[voz] trailer\n"); return; }
+  if (!extras_carregando() && agora - trailerVozDesde > 20000u) {
+    trailerVozDesde = 0;
+    ilha_avisar("voz_trailer", ILHA_INFO, NULL, i18n("Nenhum trailer encontrado."), 3000u, 0);
+  }
+}
+
 #ifdef __EMSCRIPTEN__
 static void trailerEscada(Uint32 agora, int topo) {
   // O PRAZO. Tocou: o prazo morre (buffering depois de `playing` nao e
@@ -3690,6 +3704,7 @@ static void detail_atualizar_(float dt, Uint32 agora) {
   if (musicaui_aberta()) { musicaui_atualizar(agora); return; }
   if (aberto) revalidarIdx();
   pessoaBuscaAtualizar();
+  trailerVozPasso(agora);
 #ifdef NV_TOUCH_UI
   toqueDetalheSincronizarModo();
 #endif

@@ -37,7 +37,7 @@
 - Alexa side (Lambda zip, not in the IPK): Home Assistant devices join the QR TIME skill (HA_TOKEN), QR Music plays
   films/series ("on TV" or Claude's reading), HA automation wakes an "unavailable" TV. LG's Alexa device renamed by the owner.
 
-## Built, NOT released (2026-12-13, waiting for the owner's [ipk])
+## Released 2026-12-13 ([ipk] "QR TIME update: rows, Discover, all Trakt episodes, voice")
 - Rows: "Selecionar várias" in Settings > Home rows (Na Home): OK marks rows, → opens the panel (card, size,
   "Aplicar às marcadas"), one write for all (fil_definir_estilo_varias). Ported from Nuviofy (GPL-3.0).
 - Explore opens on Discover (src/scoutpag.inc + src/scout.inc, from Nuviofy): one title at a time, Not for me /
@@ -47,10 +47,19 @@
   The phone layout keeps the old mood grid. Screens: tests/explorar_shot.c (1-descobrir .. 5-clima).
 - Trakt: every watched episode (/sync/history/episodes, all pages, own thread) goes into the episode map at start;
   later only when last_activities changes, and only the new plays. vistoep now has a hash index and VE_MAX 40000.
+- Voice (QR skill, Lambda VERSAO 2026-12-13a; new intents in both skill models; the HA automation needs no change):
+  17 LegendaIntent / LegendaOffIntent / AudioIntent / AudioTrocarIntent (slot type LINGUA, ids = ISO codes) ->
+  keys "l:<code|off>" / "a:<code|nx>" -> faixas_voz_legenda / faixas_voz_audio (embedded full track first, then addons).
+  54 TrailerIntent -> tocar modo=trailer: the title page opens and its first trailer plays fullscreen.
+  55 BuscaIntent ("films with Tom Hanks") -> tocar modo=busca: the words go to the search screen.
+  56 CurtoIntent: Claude picks a well-liked series with episodes under 25 min and plays it.
+  29/H7 ElencoIntent -> key "el": pause; a series opens "In this episode" (guest cast), a film shows the pause panel's cast.
+  H15 FimIntent ("last episode") -> key "fe": at this title's credits the video pauses and the screen goes off.
+  H16 FateiIntent ("what did I miss") -> back 30 s.
+  Owner: upload the new lambda_function.py and paste both skill models (then Build Model).
 
-## Built, NOT released (waiting for the owner)
-- Music Assistant home "option 3": now-playing card (cover, progress, controls, speaker) + rows of covers (recent, playlists, artists, albums, "See all"). Commit "design(music): Music Assistant home as option 3". Release = a commit with [ipk].
-- Checked only against tests/qrtime_ma_mock.py (tests/qrtime_ma_ui.sh), not against the owner's real Music Assistant.
+## Built, NOT released
+- (nothing; the Music Assistant home "option 3" went out in ec9314c. Checked only against tests/qrtime_ma_mock.py.)
 
 ## Owner's to-do (outside the code)
 - Music Assistant: create a long-lived token, enter it + http://192.168.100.104:8095 on the phone music setup page.
@@ -64,7 +73,7 @@
 ## Ideas the owner picked (Home Assistant + Alexa + QR TIME)
 Phase 1 (voice control of QR TIME, all through the TV device / QR Music skill):
 - DONE: 2 continue, 16 next episode / skip intro / rewind, 3 sleep timer, 27 goodnight.
-- Left: 17 subtitles / audio track by voice.
+- DONE too: 17 subtitles / audio track by voice.
 Phase 2 (music):
 - 7 move the music to another room, 21 "like this song" (YouTube Music favourite),
   23 lyrics of whatever plays (any speaker) on the TV, 20 the film's soundtrack after the film,
@@ -80,6 +89,8 @@ Phase 4 (smarter):
 Owner's devices for phase 3: doorbell EZVIZ (QR TIME already has ezviz.c alerts), lights Tuya (Smart Life):
 add the Tuya integration to Home Assistant (Settings > Devices & services > Tuya, sign in with the Smart Life app's QR) before cinema mode.
 
+DONE 2026-12-13: 29, 54, 55, 56, H7, H15, H16 (short form). Still open on the QR TIME side: 31/H6 recap and 59 next
+episode date need the TV to tell the Lambda what plays (no TV -> HA state yet); H9 reminder; H11.
 More picked ideas: 29 "who is this actor?" (paused scene: cast on screen), 31 "what happened last episode?" (spoiler-free recap spoken),
 32 "add X to my list" -> Trakt watchlist (trakt_watchlist(imdb, 1) exists in trakt.c; new TV-link route "lista" + Lambda phrase;
 title resolved like casaha.c), 35 "play what I listened to yesterday" (Music Assistant recently played at that hour).

@@ -118,14 +118,23 @@ static char *paginaControle(void) {
     "document.getElementById('campo').onclick=function(){txt('campo')};");
 }
 // Home Assistant (ajremoto.c "tecla" route): the same keys as the phone remote.
-// Voice (Alexa): "in" skip the intro, "z:<minutes>" sleep timer (0 = off), "nx" next episode, "rs" start over, "s:<seconds>" seek
-// from here (-3600..3600), "r:<percent>" speed (50..200); main.c hands them
+// Voice (Alexa): "in" skip the intro, "fe" last episode (screen off at the credits), "el" who is this (pause + cast), "z:<minutes>" sleep timer (0 = off), "nx" next episode, "rs" start over, "s:<seconds>" seek
+// from here (-3600..3600), "r:<percent>" speed (50..200), "l:<lang|off>" subtitles, "a:<lang|nx>" audio; main.c hands them
 // to player_voz on the main thread.
 int celapps_injetar_tecla(const char *k) {
-  static const char *const OK[] = { "up", "down", "left", "right", "ok", "back", "play", "nx", "rs", "in", NULL };
+  static const char *const OK[] = { "up", "down", "left", "right", "ok", "back", "play", "nx", "rs", "in", "fe", "el", NULL };
   char *fim;
   long v;
   for (int i = 0; k && OK[i]; i++) if (!strcmp(k, OK[i])) { teclaRemota(k); return 1; }
+  // "l:<lang|off>" subtitles, "a:<lang|nx>" audio: 2-3 lowercase letters (ISO 639), or the two words.
+  if (k && (k[0] == 'l' || k[0] == 'a') && k[1] == ':') {
+    size_t n = strlen(k + 2);
+    if (!strcmp(k + 2, k[0] == 'l' ? "off" : "nx")) { teclaRemota(k); return 1; }
+    if (n < 2 || n > 3) return 0;
+    for (size_t i = 0; i < n; i++) if (k[2 + i] < 'a' || k[2 + i] > 'z') return 0;
+    teclaRemota(k);
+    return 1;
+  }
   if (!k || (strncmp(k, "s:", 2) && strncmp(k, "r:", 2) && strncmp(k, "z:", 2)) || !k[2]) return 0;
   v = strtol(k + 2, &fim, 10);
   if (*fim || (k[0] == 's' && (v < -3600 || v > 3600 || !v)) || (k[0] == 'r' && (v < 50 || v > 200)) ||

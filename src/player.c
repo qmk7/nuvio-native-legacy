@@ -1893,7 +1893,9 @@ static void armarTituloGuardado(void) {
   cacheboost_backend_titulo(alvo);
 }
 
+static int ultimoEpVoz;   // H15: the screen goes off at this title's credits (player_voz "ultimo"); a new title clears it
 void player_abrir(int indiceCatalogo, const char *url) {
+  ultimoEpVoz = 0;
 #ifdef NV_TOUCH_UI
   avToqueCanal[0] = 0;
 #endif
@@ -5160,6 +5162,16 @@ void player_atualizar(float dt, Uint32 agora) {
       if ((!eSerie || !desc_episodios_carregando(idxAtual()) || agoraEof - eofDesde >= 8.0) &&
           (!player_proximo_episodio() || !posplay_aguarda_escolha())) { saindo = 1; pediuSair = 1; }
     }
+    // QR TIME voice H15 "last episode": at the credits (the next-episode window, the post-play panel or the
+    // end) the video pauses and the screen goes off, as the sleep timer does; nothing next starts.
+    if (ultimoEpVoz && comVideo && !meio && !ehCanal() &&
+        (player_janela_proximo(0) || posplay_visivel() || noFim)) {
+      ultimoEpVoz = 0;
+      if (posplay_visivel()) posplay_fechar();
+      player_sono_pausar();
+      sono_so_audio();
+      printf("[voz] ultimo episodio: fim, tela desligada\n"); fflush(stdout);
+    }
   }
   // Com o painel no ar os controles nao somem: eles sao a saida do dono.
   if (posplay_visivel()) ultimoInput = agora;
@@ -7529,6 +7541,21 @@ int player_voz(const char *cmd, double arg) {
   if (!strcmp(cmd, "proximo")) return ativarBotao(PLR_PROXIMO, 0);
   if (!strcmp(cmd, "inicio")) return ativarBotao(PLR_REINICIAR, 0);
   if (!comVideo || ehCanal()) return 0;
+  if (!strcmp(cmd, "elenco")) {
+    // Idea 29 / H7 "who is this actor?": the scene stops; a series opens "In this episode" (guest cast),
+    // a film gets the pause panel with its cast (pausao.c, a few seconds after the pause).
+    const CatItem *ci = item();
+    if (tocando) player_sono_pausar();
+    if (ci && !strcmp(ci->tipo, "series")) ativarBotao(PLR_NESTE, 0);
+    printf("[voz] elenco\n");
+    return 1;
+  }
+  if (!strcmp(cmd, "ultimo")) {
+    ultimoEpVoz = 1;
+    player_toast(i18n("Depois deste, a TV desliga."), 3000u);
+    printf("[voz] ultimo episodio armado\n");
+    return 1;
+  }
   if (!strcmp(cmd, "intro")) {
     double fim;
     if (!trechoPulavel(&fim)) { player_toast(i18n("Nenhuma abertura marcada neste ponto."), 2500u); return 0; }
@@ -7560,6 +7587,20 @@ int player_voz(const char *cmd, double arg) {
     return 1;
   }
   return 0;
+}
+
+// QR TIME voice (idea 17): "l:<lang|off>" subtitles, "a:<lang|nx>" audio, from Alexa via main.c.
+int player_voz_faixa(int audio, const char *pedido) {
+  char t[96];
+  int ok;
+  if (!player_aberto() || !aberto || saindo || !comVideo || !pedido) return 0;
+  ok = audio ? faixas_voz_audio(pedido) : faixas_voz_legenda(pedido);
+  if (!ok) snprintf(t, sizeof t, "%s", i18n(audio ? "Este vídeo não tem esse áudio." : "Este vídeo não tem essa legenda."));
+  else if (!audio && !strcmp(pedido, "off")) snprintf(t, sizeof t, "%s", i18n("Legenda desligada"));
+  else snprintf(t, sizeof t, "%s: %s", i18n(audio ? "Áudio" : "Legenda"), faixas_voz_rotulo(audio));
+  player_toast(t, 2500u);
+  printf("[voz] %s %s -> %d\n", audio ? "audio" : "legenda", pedido, ok);
+  return ok;
 }
 
 void player_sono_pausar(void) {
