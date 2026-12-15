@@ -36,8 +36,8 @@ smart_home:
     light.bedroom_bedroom_lamb_light_1: { name: Bedroom lamp }
     light.kitchen_kitchen_lamb_light_1: { name: Kitchen lamp }
     light.alley_main_alley_light_1: { name: Main hallway light }
-    light.dimmer_switch_6_light_1: { name: Dimmer 6 }          # TODO owner: which light?
-    light.dimmer_switch_7_light_1: { name: Dimmer 7 }          # TODO owner: which light?
+    light.dimmer_switch_6_light_1: { name: Entertainment room }
+    light.dimmer_switch_7_light_1: { name: Office room }
     switch.living_room_light_channel_1_switch: { name: Living room track one }
     switch.living_room_light_channel_2_switch: { name: Living room LED }
     switch.living_room_light_channel_3_switch: { name: Living room track two }
