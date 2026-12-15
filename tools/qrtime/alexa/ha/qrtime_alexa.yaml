@@ -47,7 +47,7 @@ smart_home:
     switch.bedroom_alley_channel_1_switch: { name: Bedroom hallway light 1 }
     switch.bedroom_alley_channel_2_switch: { name: Bedroom hallway light 2 }
     switch.bedroom_alley_channel_3_switch: { name: Bedroom hallway light 3 }
-    switch.dressing_room_channel_1_switch: { name: Dressing room light 1 }
-    switch.dressing_room_channel_2_switch: { name: Dressing room light 2 }
-    switch.dressing_room_channel_3_switch: { name: Dressing room light 3 }
+    switch.dressing_room_channel_1_switch: { name: Dressing room track }
+    switch.dressing_room_channel_2_switch: { name: Dressing room spotlight }
+    switch.dressing_room_channel_3_switch: { name: Dressing room lamp }
     switch.everywhere_smart_plug_socket: { name: Smart plug }

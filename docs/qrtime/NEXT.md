@@ -17,7 +17,7 @@
   (tools/qrtime/alexa/ha/qrtime_alexa.yaml) is fetched into /config by the Downloader integration
   (downloader.download_file, raw GitHub URL, overwrite) - to rename, edit the file, push, download again, Restart.
   HA now sends Alexa 22 endpoints. Placeholder names kept on purpose (Dimmer 6/7, Kitchen / Bedroom hallway /
-  Dressing room light 1-3): owner renames them when home. Dimmers (tgkg) have no backlight DP at all.
+  Dressing room = track / spotlight / lamp, named 2026-12-15): owner renames them when home. Dimmers (tgkg) have no backlight DP at all.
 - Alexa: "turn off TV" goes through the LG ThinQ device (TV AI overlay). Owner should disable the LG ThinQ skill.
 - Lambda current: 2026-11-29i+ (no SDK, watchdog, budget). Files: tools/qrtime/alexa/ (zip = lambda_function.py only).
 - Pending, owner-picked: Trakt full episode watched sync (history limit 100 today -> sync/watched/shows full);
